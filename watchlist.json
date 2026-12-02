@@ -105,12 +105,12 @@
   "group": "ETF",
   "items": [
    {
-    "id": "CSNDX",
+    "id": "VWCE",
     "y": [
-     "CSNDX.SW",
-     "CNDX.L"
+     "VWCE.DE",
+     "VWCE.MI"
     ],
-    "name": "iShares Nasdaq 100 Acc"
+    "name": "Vanguard FTSE All-World Acc"
    },
    {
     "id": "VUAA",
@@ -122,12 +122,12 @@
     "name": "Vanguard S&P 500 Acc"
    },
    {
-    "id": "VWCE",
+    "id": "CSNDX",
     "y": [
-     "VWCE.DE",
-     "VWCE.MI"
+     "CSNDX.SW",
+     "CNDX.L"
     ],
-    "name": "Vanguard FTSE All-World Acc"
+    "name": "iShares Nasdaq 100 Acc"
    }
   ]
  },
@@ -270,12 +270,6 @@
     "id": "KO",
     "y": [
      "KO"
-    ]
-   },
-   {
-    "id": "PEP",
-    "y": [
-     "PEP"
     ]
    },
    {
