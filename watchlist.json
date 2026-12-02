@@ -395,6 +395,13 @@
     "name": "Sandisk"
    },
    {
+    "id": "ANT",
+    "y": [
+     "ANT"
+    ],
+    "name": "Anthropic"
+   },
+   {
     "id": "INTC",
     "y": [
      "INTC"
