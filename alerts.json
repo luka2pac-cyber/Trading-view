@@ -33,16 +33,6 @@
    "ref": 110.75
   },
   {
-   "id": "TEST1",
-   "sym": "BTCUSD",
-   "price": 1000,
-   "op": "above",
-   "note": "Testni alarm (Claude) – sistem deluje",
-   "status": "triggered",
-   "created": 1795619547804,
-   "triggered": 1795620837510
-  },
-  {
    "id": "X1V1LX",
    "sym": "BTCUSD",
    "price": 52963,
@@ -51,6 +41,16 @@
    "status": "active",
    "created": 1796290601810,
    "ref": 55050
+  },
+  {
+   "id": "TEST1",
+   "sym": "BTCUSD",
+   "price": 1000,
+   "op": "above",
+   "note": "Testni alarm (Claude) – sistem deluje",
+   "status": "triggered",
+   "created": 1795619547804,
+   "triggered": 1795620837510
   }
  ],
  "bot": "luka_charts_alarm_bot"
