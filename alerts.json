@@ -38,9 +38,10 @@
    "price": 52097,
    "op": "below",
    "note": "",
-   "status": "active",
+   "status": "triggered",
    "created": 1796297766495,
-   "ref": 52714.58
+   "ref": 52714.58,
+   "triggered": 1796300337482
   },
   {
    "id": "X1V1LX",
