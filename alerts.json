@@ -45,12 +45,12 @@
   {
    "id": "X1V1LX",
    "sym": "BTCUSD",
-   "price": 53165,
+   "price": 52608,
    "op": "below",
    "note": "",
    "status": "active",
-   "created": 1796290592027,
-   "ref": 55139.8
+   "created": 1796290595271,
+   "ref": 55091.87
   }
  ],
  "bot": "luka_charts_alarm_bot"
