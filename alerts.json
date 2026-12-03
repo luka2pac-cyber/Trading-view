@@ -52,6 +52,16 @@
    "status": "triggered",
    "created": 1795619547804,
    "triggered": 1795620837510
+  },
+  {
+   "id": "TUHELP",
+   "sym": "BTCUSD",
+   "price": 47102,
+   "op": "below",
+   "note": "",
+   "status": "active",
+   "created": 1796291971825,
+   "ref": 52852.3
   }
  ],
  "bot": "luka_charts_alarm_bot"
