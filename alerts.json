@@ -33,16 +33,6 @@
    "ref": 110.75
   },
   {
-   "id": "1Z0QDA",
-   "sym": "BTCUSD",
-   "price": 46736,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796374395713,
-   "ref": 50526.47
-  },
-  {
    "id": "HP7KO4",
    "sym": "BTCUSD",
    "price": 55000,
@@ -51,6 +41,17 @@
    "status": "active",
    "created": 1796388834924,
    "ref": 51946
+  },
+  {
+   "id": "1Z0QDA",
+   "sym": "BTCUSD",
+   "price": 46736,
+   "op": "below",
+   "note": "",
+   "status": "triggered",
+   "created": 1796374395713,
+   "ref": 50526.47,
+   "triggered": 1796424514579
   },
   {
    "id": "LUEZBW",
