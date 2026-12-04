@@ -33,6 +33,16 @@
    "ref": 110.75
   },
   {
+   "id": "1Z0QDA",
+   "sym": "BTCUSD",
+   "price": 46736,
+   "op": "below",
+   "note": "",
+   "status": "active",
+   "created": 1796374395713,
+   "ref": 50526.47
+  },
+  {
    "id": "LUEZBW",
    "sym": "BTCUSD",
    "price": 50000,
@@ -74,16 +84,6 @@
    "status": "triggered",
    "created": 1795619547804,
    "triggered": 1795620837510
-  },
-  {
-   "id": "1Z0QDA",
-   "sym": "BTCUSD",
-   "price": 46736,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796374395713,
-   "ref": 50526.47
   }
  ],
  "bot": "luka_charts_alarm_bot"
