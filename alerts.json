@@ -88,9 +88,10 @@
    "price": 115.25,
    "op": "above",
    "note": "",
-   "status": "active",
+   "status": "triggered",
    "created": 1796472169306,
-   "ref": 104.77
+   "ref": 104.77,
+   "triggered": 1796474907606
   },
   {
    "id": "1Z0QDA",
