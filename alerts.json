@@ -63,16 +63,6 @@
    "ref": 44502.04
   },
   {
-   "id": "CODYPZ",
-   "sym": "DVOL",
-   "price": 120,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796475439460,
-   "ref": 120.85
-  },
-  {
    "id": "TWPCHS",
    "sym": "BTCUSD",
    "price": 41000,
