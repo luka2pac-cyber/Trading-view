@@ -53,16 +53,6 @@
    "ref": 43759.61
   },
   {
-   "id": "55ZXH8",
-   "sym": "BTCUSD",
-   "price": 40076,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796476700535,
-   "ref": 41465.13
-  },
-  {
    "id": "NMSZLE",
    "sym": "BTCUSD",
    "price": 35238,
