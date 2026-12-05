@@ -33,16 +33,6 @@
    "ref": 110.75
   },
   {
-   "id": "HP7KO4",
-   "sym": "BTCUSD",
-   "price": 55000,
-   "op": "above",
-   "note": "",
-   "status": "active",
-   "created": 1796388834924,
-   "ref": 51946
-  },
-  {
    "id": "1Z0QDA",
    "sym": "BTCUSD",
    "price": 46736,
