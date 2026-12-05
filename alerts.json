@@ -136,6 +136,16 @@
    "status": "triggered",
    "created": 1795619547804,
    "triggered": 1795620837510
+  },
+  {
+   "id": "LTCCPW",
+   "sym": "DVOL",
+   "price": 125.94,
+   "op": "above",
+   "note": "",
+   "status": "active",
+   "created": 1796475446847,
+   "ref": 120.94
   }
  ],
  "bot": "luka_charts_alarm_bot"
