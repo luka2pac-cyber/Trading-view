@@ -79,12 +79,12 @@
   {
    "id": "Z66ILJ",
    "sym": "BTCUSD",
-   "price": 43467,
+   "price": 44970,
    "op": "below",
    "note": "",
    "status": "active",
-   "created": 1796461747128,
-   "ref": 45058.39
+   "created": 1796461750791,
+   "ref": 45034.06
   }
  ],
  "bot": "luka_charts_alarm_bot"
