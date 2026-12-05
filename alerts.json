@@ -63,6 +63,16 @@
    "ref": 44502.04
   },
   {
+   "id": "CODYPZ",
+   "sym": "DVOL",
+   "price": 120.13,
+   "op": "above",
+   "note": "",
+   "status": "active",
+   "created": 1796468617195,
+   "ref": 102.78
+  },
+  {
    "id": "1Z0QDA",
    "sym": "BTCUSD",
    "price": 46736,
@@ -115,16 +125,6 @@
    "status": "triggered",
    "created": 1795619547804,
    "triggered": 1795620837510
-  },
-  {
-   "id": "CODYPZ",
-   "sym": "DVOL",
-   "price": 120.13,
-   "op": "above",
-   "note": "",
-   "status": "active",
-   "created": 1796468617195,
-   "ref": 102.78
   }
  ],
  "bot": "luka_charts_alarm_bot"
