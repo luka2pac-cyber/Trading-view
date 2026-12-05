@@ -95,6 +95,16 @@
    "status": "active",
    "created": 1796467017178,
    "ref": 44163.47
+  },
+  {
+   "id": "NMSZLE",
+   "sym": "BTCUSD",
+   "price": 35238,
+   "op": "below",
+   "note": "",
+   "status": "active",
+   "created": 1796467081517,
+   "ref": 44414.44
   }
  ],
  "bot": "luka_charts_alarm_bot"
