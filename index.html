@@ -1401,7 +1401,7 @@ $('#fab').onclick = e => {
     (tool?'<div class="it" data-v="_cancel">'+SV('<path d="M6 6l12 12M18 6L6 18"/>')+'<span>Prekliči</span></div>':'')+'</div>';
   openPop(e.currentTarget, h, v=>{
     if (!v.startsWith('_')){ const g=GROUPS.find(x=>x.items.some(i=>i[0]===v)); if (g){ groupSel[g.id]=v; LS.set('groupSel',groupSel) } startTool(v); return }
-    if (v==='_alarm'){ const c=curPrice(); if (c!=null) newAlert(state.sym, +c.toFixed(quote(symOf(state.sym)).pp)); return }
+    if (v==='_alarm'){ askAlertPrice(); return }
     if (v==='_mag'){ state.magnet = state.magnet==='off' ? 'strong' : 'off'; LS.set('magnet2',state.magnet); toast(state.magnet==='off'?'Magnet izklopljen':'Magnet vklopljen') }
     if (v==='_stay'){ state.stay=!state.stay; LS.set('stay',state.stay); toast(state.stay?'Ostanem v načinu risanja':'Po risbi nazaj na kazalec') }
     if (v==='_lock'){ const o=myOverlays(); const l=!(o.length&&o.every(x=>x.lock)); o.forEach(x=>chart.overrideOverlay({id:x.id,lock:l})); saveDrawings(); toast(l?'Risbe zaklenjene':'Risbe odklenjene') }
@@ -1701,11 +1701,12 @@ klinecharts.registerOverlay({ name:'alertLine', totalStep:2, needDefaultYAxisFig
   performEventPressedMove: ({points, performPoint}) => { points[0].value = performPoint.value }
 });
 function showAlertBar(id){
-  dtb.innerHTML = '<span style="padding:0 10px;color:#ff9800">🔔 alarm · povleci gor/dol</span><button data-al="note" title="Opomba">✎</button><button data-al="del" title="Izbriši alarm">'+ICON.trash+'</button>';
+  dtb.innerHTML = '<span style="padding:0 10px;color:#ff9800">🔔 alarm · povleci ali</span><button data-al="price" title="Vpiši ceno" style="color:#ff9800">$ cena</button><button data-al="note" title="Opomba">✎</button><button data-al="del" title="Izbriši alarm">'+ICON.trash+'</button>';
   dtb.classList.add('open');
 }
 dtb.addEventListener('click', e => { const b=e.target.closest('[data-al]'); if (!b || !selAlert) return; const id=selAlert;
   if (b.dataset.al==='del') delAlert(id);
+  if (b.dataset.al==='price'){ const a=ALERTS.alerts.find(x=>x.id===id); const v=parsePrice(prompt('Cena alarma:', a?a.price:''), curPrice()); if (v) { moveAlert(id, v).then(drawAlerts) } }
   if (b.dataset.al==='note'){ const a=ALERTS.alerts.find(x=>x.id===id); const t=prompt('Opomba alarma:', a&&a.note||''); if (t!==null) saveAlerts(st=>{ const x=st.alerts.find(z=>z.id===id); if (x) x.note=t }, 'opomba alarma') } }, true);
 function needGh(){ if (ghTok()) return false; alertDialog(); toast('Najprej enkrat poveži aplikacijo (navodila v oknu Alarmi)'); return true }
 async function saveAlerts(mut, msg){ try { await ghSave(mut, msg); return true } catch(e){ toast('Alarm ni shranjen: '+(e.message||e)); loadAlerts(); return false } }
@@ -1716,6 +1717,13 @@ async function newAlert(sym, price){
   ALERTS.alerts.push(a); drawAlerts();
   if (await saveAlerts(st=>{ st.alerts=st.alerts||[]; st.alerts.push(a) }, 'nov alarm '+sym+' '+price)) toast('🔔 Alarm '+sym+' '+(a.op==='above'?'nad':'pod')+' '+price+' – obvestilo pride v Telegram');
 }
+function parsePrice(t, ref){ if (t==null) return null; t=String(t).replace(/\s/g,'');
+  const dec=parseFloat(t.replace(',','.')), th=/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? parseFloat(t.replace(/\./g,'').replace(',','.')) : NaN;
+  let v=dec; if (th>0 && !(dec>0 && ref>0 && Math.abs(Math.log(dec/ref)) < Math.abs(Math.log(th/ref)))) v = ref>0 || !(dec>0) ? th : dec;
+  if (!(v>0)) { toast('Vpiši ceno'); return null } return v }
+function askAlertPrice(){ if (needGh()) return; const c=curPrice(), q=quote(symOf(state.sym)); const v=parsePrice(prompt('Cena alarma za '+state.sym+' (zdaj '+(c!=null?c.toFixed(q.pp):'?')+'):', c!=null?c.toFixed(q.pp):''), c); if (v) newAlert(state.sym, +v.toFixed(q.pp)) }
+async function editAlertPrice(id, price){ const a=ALERTS.alerts.find(x=>x.id===id); if (!a) return; const cur = a.sym===state.sym ? curPrice() : quote(symOf(a.sym)).last;
+  await saveAlerts(st=>{ const x=st.alerts.find(z=>z.id===id); if (x){ x.price=+price; x.op = cur==null||price>=cur?'above':'below'; x.created=Date.now(); x.ref=cur } }, 'sprememba alarma '+price); loadAlerts(); toast('🔔 Alarm nastavljen na '+price) }
 async function moveAlert(id, price){
   const q=quote(symOf(state.sym)); price=+(+price).toFixed(q.pp); const cur=curPrice();
   await saveAlerts(st=>{ const a=st.alerts.find(x=>x.id===id); if (a){ a.price=price; a.op = cur==null||price>=cur?'above':'below'; a.created=Date.now(); a.ref=cur } }, 'premik alarma '+price);
@@ -1733,10 +1741,10 @@ function alertDialog(){
   } else {
     h+='<div class="frm"><label for="aPrice">Nov alarm za <b>'+esc(s.id)+'</b> (zdaj '+fmt(q.last,q.pp)+')</label><span></span>'+
        '<input type="text" id="aPrice" inputmode="decimal" value="'+esc(q.last!=null?(+q.last).toFixed(q.pp):'')+'" style="width:100%"><button id="aAdd" style="background:#2962ff;color:#fff">Dodaj</button></div>';
-    h+='<div class="sec" style="text-transform:none">Hitreje: desni klik na graf → "Dodaj alarm na tej ceni" (Alt+A = na trenutni ceni). Na telefonu: ✏️ → Alarm. Črto nato primeš in povlečeš gor/dol.</div><div class="body">';
+    h+='<div class="sec" style="text-transform:none">Hitreje: desni klik na graf → "Dodaj alarm na tej ceni" (Alt+A = na trenutni ceni). Na telefonu: ✏️ → Alarm (vpišeš ceno). Na izbrani črti gumb "$ cena", v seznamu gumb $ za spremembo cene.</div><div class="body">';
     const act=ALERTS.alerts.filter(a=>a.status==='active');
     if (!act.length) h+='<div class="li" style="cursor:default"><small>Ni aktivnih alarmov.</small></div>';
-    for (const a of act) h+='<div class="li" style="cursor:default"><div><b>'+esc(a.sym)+'</b> '+(a.op==='above'?'⬆️':'⬇️')+' '+esc(a.price)+(a.note?' <small>'+esc(a.note)+'</small>':'')+'</div><div class="act"><button data-go="'+esc(a.sym)+'">Graf</button><button data-del="'+esc(a.id)+'" title="Izbriši">✕</button></div></div>';
+    for (const a of act) h+='<div class="li" style="cursor:default"><div><b>'+esc(a.sym)+'</b> '+(a.op==='above'?'⬆️':'⬇️')+' '+esc(a.price)+(a.note?' <small>'+esc(a.note)+'</small>':'')+'</div><div class="act"><button data-edit="'+esc(a.id)+'" title="Spremeni ceno">$</button><button data-go="'+esc(a.sym)+'">Graf</button><button data-del="'+esc(a.id)+'" title="Izbriši">✕</button></div></div>';
     const trig=ALERTS.alerts.filter(a=>a.status==='triggered').slice(-10).reverse();
     if (trig.length){ h+='</div><div class="sec">Sproženi</div><div class="body">'; for (const a of trig) h+='<div class="li" style="cursor:default"><div><b>'+esc(a.sym)+'</b> '+esc(a.price)+'</div><small>'+(a.triggered?dmyL(a.triggered):'')+'</small></div>' }
     h+='</div><div class="sec" style="text-transform:none">'+(ALERTS.connected?'✅ Telegram povezan'+(ALERTS.bot?' (@'+esc(ALERTS.bot)+')':''):'⚠️ Telegram še ni povezan – obvestila ne bodo prišla (glej navodila v pogovoru).')+' · <a href="#" id="ghOut" style="color:#787b86">odklopi aplikacijo</a></div>';
@@ -1746,6 +1754,7 @@ function alertDialog(){
     try { await ghGet(); toast('✅ Povezano – alarme zdaj postavljaš na grafu'); closeModal(); loadAlerts() } catch(e){ LS.set('ghToken',''); toast('Ključ ne deluje: '+(e.message||e)) } };
   const add=$('#aAdd'); if (add) add.onclick=()=>{ const v=parseFloat(($('#aPrice').value||'').replace(',','.')); if (!(v>0)) return toast('Vpiši ceno'); closeModal(); newAlert(s.id, v) };
   dlg.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ delAlert(b.dataset.del); closeModal() });
+  dlg.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ const a=ALERTS.alerts.find(x=>x.id===b.dataset.edit); const v=parsePrice(prompt('Nova cena alarma '+(a?a.sym:'')+':', a?a.price:''), a?a.price:null); if (v){ closeModal(); editAlertPrice(b.dataset.edit, v) } });
   dlg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ closeModal(); pick(b.dataset.go) });
   const go=$('#ghOut'); if (go) go.onclick=e=>{ e.preventDefault(); LS.set('ghToken',''); closeModal(); loadAlerts(); toast('Aplikacija odklopljena') };
 }
