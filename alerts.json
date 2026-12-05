@@ -66,11 +66,11 @@
    "id": "CODYPZ",
    "sym": "DVOL",
    "price": 120,
-   "op": "above",
+   "op": "below",
    "note": "",
    "status": "active",
-   "created": 1796472238420,
-   "ref": 104.84
+   "created": 1796475439460,
+   "ref": 120.85
   },
   {
    "id": "TWPCHS",
