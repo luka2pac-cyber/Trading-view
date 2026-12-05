@@ -179,6 +179,16 @@
    "created": 1796475446847,
    "ref": 120.94,
    "triggered": 1796476500033
+  },
+  {
+   "id": "XWRNG3",
+   "sym": "DVOL",
+   "price": 142.4,
+   "op": "above",
+   "note": "",
+   "status": "active",
+   "created": 1796476689145,
+   "ref": 128.68
   }
  ],
  "bot": "luka_charts_alarm_bot"
