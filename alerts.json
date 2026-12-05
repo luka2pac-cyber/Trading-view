@@ -3,6 +3,26 @@
  "tg_offset": 926652564,
  "alerts": [
   {
+   "id": "AUTDVR",
+   "sym": "DVOL",
+   "price": 171,
+   "op": "above",
+   "note": "AUTO 🔴 DVOL likvidacijska cona (pri ceni zdaj)",
+   "status": "active",
+   "created": 1796475806666,
+   "ref": 125.06
+  },
+  {
+   "id": "AUTDVO",
+   "sym": "DVOL",
+   "price": 153,
+   "op": "above",
+   "note": "AUTO 🟠 DVOL meja (MM > 75 % pri ceni zdaj) – zmanjšaj perp",
+   "status": "active",
+   "created": 1796475806666,
+   "ref": 125.06
+  },
+  {
    "id": "1Y9U6U",
    "sym": "XAUUSD",
    "price": 3405.02,
