@@ -15,12 +15,12 @@
   {
    "id": "AUTDVO",
    "sym": "DVOL",
-   "price": 130,
+   "price": 128,
    "op": "above",
    "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – zmanjšaj perp",
    "status": "active",
-   "created": 1796501180021,
-   "ref": 100.36
+   "created": 1796502979436,
+   "ref": 99.44
   },
   {
    "id": "1Y9U6U",
