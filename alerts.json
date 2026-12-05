@@ -88,9 +88,10 @@
    "price": 41000,
    "op": "below",
    "note": "Prodaj vsaj $12.800 perpa (risk pravila)",
-   "status": "active",
+   "status": "triggered",
    "created": 1796471919057,
-   "ref": 43187
+   "ref": 43187,
+   "triggered": 1796476500033
   },
   {
    "id": "CODYPZ",
@@ -174,9 +175,10 @@
    "price": 125.94,
    "op": "above",
    "note": "",
-   "status": "active",
+   "status": "triggered",
    "created": 1796475446847,
-   "ref": 120.94
+   "ref": 120.94,
+   "triggered": 1796476500033
   }
  ],
  "bot": "luka_charts_alarm_bot"
