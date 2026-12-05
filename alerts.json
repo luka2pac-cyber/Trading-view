@@ -23,6 +23,16 @@
    "ref": 110.75
   },
   {
+   "id": "Z66ILJ",
+   "sym": "BTCUSD",
+   "price": 41605,
+   "op": "below",
+   "note": "",
+   "status": "active",
+   "created": 1796461759214,
+   "ref": 45035.89
+  },
+  {
    "id": "1Z0QDA",
    "sym": "BTCUSD",
    "price": 46736,
@@ -75,16 +85,6 @@
    "status": "triggered",
    "created": 1795619547804,
    "triggered": 1795620837510
-  },
-  {
-   "id": "Z66ILJ",
-   "sym": "BTCUSD",
-   "price": 41605,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796461759214,
-   "ref": 45035.89
   }
  ],
  "bot": "luka_charts_alarm_bot"
