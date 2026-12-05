@@ -33,6 +33,36 @@
    "ref": 43759.61
   },
   {
+   "id": "55ZXH8",
+   "sym": "BTCUSD",
+   "price": 40076,
+   "op": "below",
+   "note": "",
+   "status": "active",
+   "created": 1796467017178,
+   "ref": 44163.47
+  },
+  {
+   "id": "NMSZLE",
+   "sym": "BTCUSD",
+   "price": 35238,
+   "op": "below",
+   "note": "",
+   "status": "active",
+   "created": 1796467081517,
+   "ref": 44414.44
+  },
+  {
+   "id": "IG1CNK",
+   "sym": "BTCUSD",
+   "price": 58757,
+   "op": "above",
+   "note": "",
+   "status": "active",
+   "created": 1796467096999,
+   "ref": 44502.04
+  },
+  {
    "id": "1Z0QDA",
    "sym": "BTCUSD",
    "price": 46736,
@@ -85,36 +115,6 @@
    "status": "triggered",
    "created": 1795619547804,
    "triggered": 1795620837510
-  },
-  {
-   "id": "55ZXH8",
-   "sym": "BTCUSD",
-   "price": 40076,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796467017178,
-   "ref": 44163.47
-  },
-  {
-   "id": "NMSZLE",
-   "sym": "BTCUSD",
-   "price": 35238,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796467081517,
-   "ref": 44414.44
-  },
-  {
-   "id": "IG1CNK",
-   "sym": "BTCUSD",
-   "price": 58757,
-   "op": "above",
-   "note": "",
-   "status": "active",
-   "created": 1796467096999,
-   "ref": 44502.04
   }
  ],
  "bot": "luka_charts_alarm_bot"
