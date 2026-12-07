@@ -25,22 +25,22 @@
   {
    "id": "AUTDVR",
    "sym": "DVOL",
-   "price": 128,
+   "price": 125,
    "op": "above",
    "note": "AUTO 🔴 manj konservativno: DVOL, equity < MM zdaj – likvidacija pred vrati",
    "status": "active",
-   "created": 1796655493615,
-   "ref": 87.92
+   "created": 1796656093726,
+   "ref": 83.72
   },
   {
    "id": "AUTDVO",
    "sym": "DVOL",
-   "price": 105,
+   "price": 103,
    "op": "above",
    "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
    "status": "active",
-   "created": 1796655793995,
-   "ref": 86.09
+   "created": 1796656093726,
+   "ref": 83.72
   },
   {
    "id": "1Y9U6U",
