@@ -5,32 +5,32 @@
   {
    "id": "AUTBTO",
    "sym": "BTCUSD",
-   "price": 43884,
+   "price": 41754,
    "op": "below",
-   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – zmanjšaj perp $16.000 (stres) / $35.000 (L ≤ 0,5)",
+   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – zmanjšaj perp $15.000 (stres) / $35.000 (L ≤ 0,5)",
    "status": "active",
-   "created": 1796639293824,
-   "ref": 47914.46
+   "created": 1796641394392,
+   "ref": 47507.67
   },
   {
    "id": "AUTDVR",
    "sym": "DVOL",
-   "price": 134,
+   "price": 142,
    "op": "above",
    "note": "AUTO 🔴 manj konservativno: DVOL, equity < MM zdaj – likvidacija pred vrati",
    "status": "active",
-   "created": 1796638393299,
-   "ref": 78.96
+   "created": 1796641394392,
+   "ref": 80.79
   },
   {
    "id": "AUTDVO",
    "sym": "DVOL",
-   "price": 103,
+   "price": 109,
    "op": "above",
-   "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – zmanjšaj perp $16.000 (stres) / $35.000 (L ≤ 0,5)",
+   "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – zmanjšaj perp $15.000 (stres) / $35.000 (L ≤ 0,5)",
    "status": "active",
-   "created": 1796640496378,
-   "ref": 80.32
+   "created": 1796641394392,
+   "ref": 80.79
   },
   {
    "id": "1Y9U6U",
