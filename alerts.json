@@ -3,6 +3,16 @@
  "tg_offset": 926652564,
  "alerts": [
   {
+   "id": "AUTBTO",
+   "sym": "BTCUSD",
+   "price": 44735,
+   "op": "below",
+   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – zmanjšaj perp za ~$35.000 (L ≤ 0,5)",
+   "status": "active",
+   "created": 1796637183022,
+   "ref": 48152.84
+  },
+  {
    "id": "AUTDVR",
    "sym": "DVOL",
    "price": 132,
@@ -17,10 +27,10 @@
    "sym": "DVOL",
    "price": 96,
    "op": "above",
-   "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – zmanjšaj perp",
+   "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – zmanjšaj perp za ~$35.000 (L ≤ 0,5)",
    "status": "active",
-   "created": 1796635279667,
-   "ref": 77.44
+   "created": 1796637183022,
+   "ref": 78.17
   },
   {
    "id": "1Y9U6U",
