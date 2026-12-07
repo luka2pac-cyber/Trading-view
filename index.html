@@ -755,8 +755,8 @@ klinecharts.registerIndicator({
 });
 
 // 5) Fraktal prejšnjega halving cikla (kot Lukov 'Bars pattern' v starem TV): dnevne sveče Bitstamp od halvinga 11/05/2020 do halvinga 20/04/2024,
-//    premaknjene za 1440 dni naprej (začetek = halving 20/04/2024) in za enak $ znesek, da je začetek = cena ob halvingu 2024 (enaki $ premiki kot TV vzorec).
-//    Rišemo v draw (figures prazen), da cenovna os sledi samo svečam. Samo na BTCUSD (Bitstamp). Oko v legendi skrije/pokaže (LS frHidden).
+//    premaknjene za 1440 dni naprej (začetek = halving 20/04/2024). Luka (07/12/2026): fraktal POD grafom -> lastno podokno 'pane_HFRAC' takoj pod svečami,
+//    z lastno lestvico (cene iz 2020–2024), lestvica sledi delu fraktala, ki je viden. Samo na BTCUSD (Bitstamp). Oko v legendi skrči/razširi podokno (LS frHidden).
 const FR = {H0:Date.UTC(2020,4,11), H1:Date.UTC(2024,3,20), bars:null, off:0, busy:false};
 const frOn = () => { const s=symOf(state.sym); return s.src==='bitstamp' && s.pair==='btcusd' };
 async function frLoad(){
@@ -769,7 +769,7 @@ async function frLoad(){
         raw = p.concat(raw.filter(b=>b[0]>p[p.length-1][0])); if (p[0][0]<=FR.H0) break; e=Math.floor(p[0][0]/1000)-1 }
       raw = raw.filter(b=>b[0]>=FR.H0 && b[0]<=FR.H1); if (raw.length>=1400) LS.set('frak1', raw) }
     const a=raw.find(b=>b[0]===FR.H0), z=raw.find(b=>b[0]===FR.H1); if (!a || !z) throw {message:'ni podatkov za halving'};
-    FR.off = z[1]-a[1]; const sh=FR.H1-FR.H0;
+    FR.off = 0; const sh=FR.H1-FR.H0;
     FR.bars = raw.filter(b=>b[0]<FR.H1).map(b=>({t:b[0]+sh, o:b[1]+FR.off, h:b[2]+FR.off, l:b[3]+FR.off, c:b[4]+FR.off}));
   } catch(e){ toast('Fraktal: '+(e.message||e)) }
   FR.busy=false;
@@ -782,12 +782,14 @@ function frIdx(L, t, per){
   let lo=0, hi=n-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (L[m].timestamp<=mid) lo=m; else hi=m }
   return lo-0.5+(mid-L[lo].timestamp)/(L[lo+1].timestamp-L[lo].timestamp);
 }
+const FR_PANE='pane_HFRAC', frH = () => isM() ? 120 : 170;
 const frPer = () => { const tf=tfOf(state.tf); return tf.k==='M' ? 30.44*864e5 : tf.ms };
 const frAt = t => { if (!FR.bars) return null; const d=Math.floor(t/864e5)*864e5; let lo=0, hi=FR.bars.length-1; if (d<FR.bars[0].t || d>FR.bars[hi].t) return null;
   while (lo<hi){ const m=(lo+hi+1)>>1; if (FR.bars[m].t<=d) lo=m; else hi=m-1 } return FR.bars[lo] };
 klinecharts.registerIndicator({
-  name:'HFRAC', shortName:'Fraktal', series:'price', precision:0, calcParams:[], shouldOhlc:false, figures:[],
-  calc: list => list.map(()=>({})),
+  name:'HFRAC', shortName:'Fraktal', series:'normal', precision:0, calcParams:[], shouldOhlc:false,
+  figures:[{key:'v', type:'line', styles:()=>({color:'rgba(0,0,0,0)', size:0})}],      // samo za lestvico podokna (risba je v draw)
+  calc: list => list.map(k=>{ const b=frAt(k.timestamp); return {v: b ? b.c : null} }),
   draw: ({ctx, chart, indicator, bounding, xAxis, yAxis}) => {
     const B=FR.bars, L=chart.getDataList(); if (!B || !L.length || indicator.visible===false) return true;
     const per=frPer(), bs=chart.getBarSpace().bar||1, dayW=bs*864e5/per, W=bounding.width, X=t=>xAxis.convertToPixel(frIdx(L,t,per)), Y=v=>yAxis.convertToPixel(Math.max(v,1e-9));
@@ -816,14 +818,28 @@ function frFit(){                       // na W/M pokaži fraktal v prihodnost d
   const L=chart.getDataList(); if (!L.length) return; const sz=chart.getSize('candle_pane','main'), W=(sz&&sz.width)||800, bs=chart.getBarSpace().bar||1;
   const bars=(FR.bars[FR.bars.length-1].t-L[L.length-1].timestamp)/frPer(); if (bars>0) chart.setOffsetRightDistance(Math.min(W*0.35, bars*bs)+10);
 }
-async function frSync(fit){
-  chart.removeIndicator({name:'HFRAC', paneId:'candle_pane'}); if (!frOn()) return;
-  await frLoad(); if (!frOn()) return;
-  chart.removeIndicator({name:'HFRAC', paneId:'candle_pane'});
-  chart.createIndicator({name:'HFRAC', paneId:'candle_pane', visible:!LS.get('frHidden',false)}, true);
-  if (fit) frFit();
+// lestvica podokna = min/max fraktala v vidnem času (tudi desno od zadnje sveče)
+function frRange(){
+  if (!FR.bars || !frOn() || !chart.getIndicators().some(i=>i.name==='HFRAC')) return;
+  const sz=chart.getSize('candle_pane','main'), W=(sz&&sz.width)||800, r=chart.convertFromPixel([{x:0},{x:W}], {paneId:'candle_pane'});
+  const t0=r&&r[0]&&r[0].timestamp, t1=r&&r[1]&&r[1].timestamp; if (t0==null || t1==null) return;
+  let lo=Infinity, hi=-Infinity; for (const b of FR.bars) if (b.t+864e5>=t0 && b.t<=t1){ if (b.l<lo) lo=b.l; if (b.h>hi) hi=b.h }
+  if (lo===Infinity){ lo=null; hi=null } else { const pad=(hi-lo)*0.04; lo-=pad; hi+=pad }
+  if (FR.rng && FR.rng[0]===lo && FR.rng[1]===hi) return; FR.rng=[lo,hi];
+  chart.overrideIndicator({name:'HFRAC', paneId:FR_PANE, minValue:lo, maxValue:hi});
 }
-function frToggle(){ const h=!LS.get('frHidden',false); LS.set('frHidden',h); chart.overrideIndicator({name:'HFRAC', paneId:'candle_pane', visible:!h}); if (!h) frFit(); toast(h?'Fraktal skrit':'Fraktal prikazan') }
+function frOrder(){ chart.setPaneOptions({id:FR_PANE, order:1}); for (const o of state.inds){ const m=indMeta(o.name); if (m && !m[2]) chart.setPaneOptions({id:paneOf(o.name), order:10}) } chart.setPaneOptions({id:'pane_IVRV', order:10}) }
+async function frSync(fit){
+  chart.removeIndicator({name:'HFRAC', paneId:FR_PANE}); if (!frOn()) return;
+  await frLoad(); if (!frOn() || !FR.bars) return;
+  chart.removeIndicator({name:'HFRAC', paneId:FR_PANE}); FR.rng=null;
+  const h=LS.get('frHidden',false);
+  chart.createIndicator({name:'HFRAC', paneId:FR_PANE, visible:!h}, false, {id:FR_PANE, height: h ? 30 : frH(), order:1});
+  frOrder(); chart.setPaneOptions({id:FR_PANE, height: h ? 30 : frH()}); if (fit) frFit(); frRange();
+}
+function frToggle(){ const h=!LS.get('frHidden',false); LS.set('frHidden',h);
+  if (chart.getIndicators().some(i=>i.name==='HFRAC')){ chart.overrideIndicator({name:'HFRAC', paneId:FR_PANE, visible:!h}); chart.setPaneOptions({id:FR_PANE, height: h ? 30 : frH()}) }
+  if (!h){ frFit(); frRange() } toast(h?'Fraktal skrit':'Fraktal prikazan') }
 
 /* ---------- graf ---------- */
 // med zoomom s koleščkom cenovna os ostane fiksna (kot ročno raztegnjena os v TV) do 'auto' / Ponastavi / menjave simbola ali intervala
@@ -902,7 +918,7 @@ function load(){
   let tf = tfOf(state.tf);
   if (!allowedTf(s, tf)){ state.tf = s.dvol ? '1h' : 'D'; tf = tfOf(state.tf) }
   closeDtb(); selectedId=null; yAuto(true); chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'});
-  if (!frOn()) chart.removeIndicator({name:'HFRAC', paneId:'candle_pane'});
+  if (!frOn()) chart.removeIndicator({name:'HFRAC', paneId:FR_PANE});
   chart.removeOverlay({groupId:'d'});
   chart.setSymbol({ticker:s.id, pricePrecision: s.pp!=null ? s.pp : ppFor((META.symbols[s.id]||{}).last), volumePrecision: 0});
   { const c=curOf(s); chart.setStyles({candle:{tooltip:{title:{color:'#d1d4dc', template:'{ticker} · {period}'+(c?' · '+c:'')}}}}); $('#curTag').textContent = c }
@@ -1862,6 +1878,7 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   renderWL(); startLiveWL();
   state.inds.forEach(addInd);
   { const h=LS.get('maHidden',false), b=$('#maEye'); b.classList.toggle('off',h); b.innerHTML=SV('<path d="'+(h?EYE_OFF:EYE_OPEN)+'"/>')+'<span>MA</span>'; b.onclick=()=>setMaHidden(!LS.get('maHidden',false)) }
+  chart.subscribeAction('onVisibleRangeChange', ()=>frRange());
   chart.subscribeAction('onIndicatorTooltipFeatureClick', d=>{ if (d && d.feature && d.feature.id==='eye' && d.indicator){ if (d.indicator.name==='HFRAC') frToggle(); else toggleInd(d.indicator.name) } });
   load(); setAxis(state.axis);
 })();
