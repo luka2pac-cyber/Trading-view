@@ -53,16 +53,6 @@
    "ref": 110.75
   },
   {
-   "id": "Z66ILJ",
-   "sym": "BTCUSD",
-   "price": 40000,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796641938504,
-   "ref": 47637.67
-  },
-  {
    "id": "NMSZLE",
    "sym": "BTCUSD",
    "price": 35238,
