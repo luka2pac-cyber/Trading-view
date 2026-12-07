@@ -35,12 +35,12 @@
   {
    "id": "AUTDVO",
    "sym": "DVOL",
-   "price": 101,
+   "price": 99,
    "op": "above",
    "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
    "status": "active",
-   "created": 1796665394371,
-   "ref": 79.57
+   "created": 1796668394548,
+   "ref": 78.35
   },
   {
    "id": "1Y9U6U",
