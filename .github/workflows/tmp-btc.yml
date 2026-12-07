@@ -1,0 +1,36 @@
+name: tmp-btc-data
+on:
+  push:
+    branches: ['claude/project-thread-4zdxko']
+    paths: ['.github/workflows/tmp-btc.yml']
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bitstamp daily OHLC
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, time
+          out = {}
+          end = int(time.time())
+          while True:
+              u = f"https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit=1000&end={end}"
+              d = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent':'Mozilla/5.0'})))['data']['ohlc']
+              if not d: break
+              for o in d: out[int(o['timestamp'])] = [float(o['open']),float(o['high']),float(o['low']),float(o['close']),float(o['volume'])]
+              first = int(d[0]['timestamp'])
+              print(len(d), first)
+              if len(d) < 1000: break
+              end = first - 1
+              time.sleep(1)
+          rows = [[k]+out[k] for k in sorted(out)]
+          json.dump(rows, open('btc_daily_tmp.json','w'))
+          print('rows', len(rows), rows[0], rows[-1])
+          PY
+      - name: commit
+        run: |
+          git config user.name tmp-bot; git config user.email tmp-bot@users.noreply.github.com
+          git add btc_daily_tmp.json; git commit -m "tmp btc data [skip ci]"; git push
