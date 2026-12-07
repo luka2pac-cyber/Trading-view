@@ -490,7 +490,7 @@ const loader = {
       if (type==='init'){ if (!bars.length) setStatus('Ni podatkov za '+s.id,'bad'); else { headerPrice(); updateStatus() } }
       callback(out, {forward: !noMore && bars.length>0, backward:false});
       if (type==='init') setTimeout(()=>{ if (isUsSym(s) && (tf.k==='15m' || tf.k==='1h') && bars.some(b=>sessOf(b.timestamp))){ chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'}); chart.createIndicator({name:'EXTSES', paneId:'candle_pane'}, true) }
-        restoreDrawings(); extDraw(); applyRange(); drawAlerts(); if (state.sym===OPT_SYM) optOn() }, 0);
+        restoreDrawings(); extDraw(); applyRange(); drawAlerts(); frSync(true); if (state.sym===OPT_SYM) optOn() }, 0);
     } catch(e){ setStatus('Napaka: '+(e.message||e)+' ('+s.id+')','bad'); callback([], false) }
   },
   subscribeBar: ({callback}) => {
@@ -754,6 +754,77 @@ klinecharts.registerIndicator({
     return legend('Std Dev kanal', ' '+cp[0]+'L '+(cp[1]?'log':'lin')+' '+m1+'/'+m2, items, [eyeFeat(indicator.visible!==false)]) }
 });
 
+// 5) Fraktal prejšnjega halving cikla (kot Lukov 'Bars pattern' v starem TV): dnevne sveče Bitstamp od halvinga 11/05/2020 do halvinga 20/04/2024,
+//    premaknjene za 1440 dni naprej (začetek = halving 20/04/2024) in za enak $ znesek, da je začetek = cena ob halvingu 2024 (enaki $ premiki kot TV vzorec).
+//    Rišemo v draw (figures prazen), da cenovna os sledi samo svečam. Samo na BTCUSD (Bitstamp). Oko v legendi skrije/pokaže (LS frHidden).
+const FR = {H0:Date.UTC(2020,4,11), H1:Date.UTC(2024,3,20), bars:null, off:0, busy:false};
+const frOn = () => { const s=symOf(state.sym); return s.src==='bitstamp' && s.pair==='btcusd' };
+async function frLoad(){
+  if (FR.bars || FR.busy) return; FR.busy=true;
+  try {
+    let raw = LS.get('frak1', null);
+    if (!raw || raw.length<1400){ raw=[]; let e=Math.floor(FR.H1/1000)+86399;
+      for (let i=0;i<3;i++){ const r=await fetch('https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit=1000&end='+e); if (!r.ok) throw {message:'Bitstamp '+r.status};
+        const p=(((await r.json()).data||{}).ohlc||[]).map(o=>[+o.timestamp*1000, +o.open, +o.high, +o.low, +o.close]); if (!p.length) break;
+        raw = p.concat(raw.filter(b=>b[0]>p[p.length-1][0])); if (p[0][0]<=FR.H0) break; e=Math.floor(p[0][0]/1000)-1 }
+      raw = raw.filter(b=>b[0]>=FR.H0 && b[0]<=FR.H1); if (raw.length>=1400) LS.set('frak1', raw) }
+    const a=raw.find(b=>b[0]===FR.H0), z=raw.find(b=>b[0]===FR.H1); if (!a || !z) throw {message:'ni podatkov za halving'};
+    FR.off = z[1]-a[1]; const sh=FR.H1-FR.H0;
+    FR.bars = raw.filter(b=>b[0]<FR.H1).map(b=>({t:b[0]+sh, o:b[1]+FR.off, h:b[2]+FR.off, l:b[3]+FR.off, c:b[4]+FR.off}));
+  } catch(e){ toast('Fraktal: '+(e.message||e)) }
+  FR.busy=false;
+}
+// časovni žig → (necel) indeks sveče na trenutnem intervalu; prihodnost/preteklost izven podatkov po dolžini intervala
+function frIdx(L, t, per){
+  const n=L.length, mid=t+432e5;
+  if (mid>=L[n-1].timestamp) return n-1.5+(mid-L[n-1].timestamp)/per;
+  if (mid<L[0].timestamp) return -0.5+(mid-L[0].timestamp)/per;
+  let lo=0, hi=n-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (L[m].timestamp<=mid) lo=m; else hi=m }
+  return lo-0.5+(mid-L[lo].timestamp)/(L[lo+1].timestamp-L[lo].timestamp);
+}
+const frPer = () => { const tf=tfOf(state.tf); return tf.k==='M' ? 30.44*864e5 : tf.ms };
+const frAt = t => { if (!FR.bars) return null; const d=Math.floor(t/864e5)*864e5; let lo=0, hi=FR.bars.length-1; if (d<FR.bars[0].t || d>FR.bars[hi].t) return null;
+  while (lo<hi){ const m=(lo+hi+1)>>1; if (FR.bars[m].t<=d) lo=m; else hi=m-1 } return FR.bars[lo] };
+klinecharts.registerIndicator({
+  name:'HFRAC', shortName:'Fraktal', series:'price', precision:0, calcParams:[], shouldOhlc:false, figures:[],
+  calc: list => list.map(()=>({})),
+  draw: ({ctx, chart, indicator, bounding, xAxis, yAxis}) => {
+    const B=FR.bars, L=chart.getDataList(); if (!B || !L.length || indicator.visible===false) return true;
+    const per=frPer(), bs=chart.getBarSpace().bar||1, dayW=bs*864e5/per, W=bounding.width, X=t=>xAxis.convertToPixel(frIdx(L,t,per)), Y=v=>yAxis.convertToPixel(Math.max(v,1e-9));
+    ctx.save(); ctx.strokeStyle='#2962ff'; ctx.lineWidth=1; ctx.beginPath();
+    if (dayW>=3){ const tk=Math.max(1, Math.min(4, Math.floor(dayW*0.35)));          // dovolj prostora: OHLC palice kot TV Bars pattern
+      for (const b of B){ const x=Math.round(X(b.t))+0.5; if (x<-5 || x>W+5) continue;
+        ctx.moveTo(x,Y(b.h)); ctx.lineTo(x,Y(b.l)); const yo=Y(b.o), yc=Y(b.c); ctx.moveTo(x-tk,yo); ctx.lineTo(x,yo); ctx.moveTo(x,yc); ctx.lineTo(x+tk,yc) } }
+    else { const cols=[]; let cx=null, hi=0, lo=0, pc=null;                       // stisnjeno: polno modro polje min/max po pikslih (kot TV)
+      for (const b of B){ const x=Math.round(X(b.t));
+        if (x!==cx){ if (cx!=null) cols.push([cx,hi,lo]); cx=x; hi=b.h; lo=b.l; if (pc!=null){ hi=Math.max(hi,pc); lo=Math.min(lo,pc) } } else { hi=Math.max(hi,b.h); lo=Math.min(lo,b.l) }
+        pc=b.c }
+      if (cx!=null) cols.push([cx,hi,lo]);
+      const vis=cols.filter(c=>c[0]>=-2 && c[0]<=W+2).map(([x,h,l])=>{ const yh=Y(h), yl=Y(l), m=(yh+yl)/2; return [x, Math.min(yh,m-0.75), Math.max(yl,m+0.75)] });
+      if (vis.length){ ctx.fillStyle='#2962ff'; ctx.moveTo(vis[0][0],vis[0][1]); for (const c of vis) ctx.lineTo(c[0]+0.5,c[1]); for (let i=vis.length-1;i>=0;i--) ctx.lineTo(vis[i][0]+0.5,vis[i][2]); ctx.closePath(); ctx.fill() } }
+    ctx.stroke(); ctx.restore(); return true },
+  createTooltipDataSource: ({chart, indicator, crosshair}) => {
+    const L=chart.getDataList(), on=indicator.visible!==false; let t=null;
+    if (L.length){ const i=crosshair && crosshair.dataIndex!=null ? crosshair.dataIndex : L.length-1;
+      t = i<L.length ? L[Math.max(0,i)].timestamp : L[L.length-1].timestamp+(i-L.length+1)*frPer() }
+    const b=t!=null ? frAt(t) : null, p=(chart.getSymbol()||{}).pricePrecision??0;
+    const items = !on ? [] : !FR.bars ? [['', FR.busy?'nalagam…':'ni podatkov', '#787b86']] : b ? [['', fmt(b.c,p), '#2962ff'], ['', '('+dmyU(b.t-(FR.H1-FR.H0))+')', '#787b86']] : [];
+    return legend('Fraktal halving', ' 2020→2024', items, [eyeFeat(on)]) }
+});
+function frFit(){                       // na W/M pokaži fraktal v prihodnost do konca (največ 35 % širine), kot v starem TV
+  if (!frOn() || LS.get('frHidden',false) || !FR.bars || !['W','M'].includes(state.tf)) return;
+  const L=chart.getDataList(); if (!L.length) return; const sz=chart.getSize('candle_pane','main'), W=(sz&&sz.width)||800, bs=chart.getBarSpace().bar||1;
+  const bars=(FR.bars[FR.bars.length-1].t-L[L.length-1].timestamp)/frPer(); if (bars>0) chart.setOffsetRightDistance(Math.min(W*0.35, bars*bs)+10);
+}
+async function frSync(fit){
+  chart.removeIndicator({name:'HFRAC', paneId:'candle_pane'}); if (!frOn()) return;
+  await frLoad(); if (!frOn()) return;
+  chart.removeIndicator({name:'HFRAC', paneId:'candle_pane'});
+  chart.createIndicator({name:'HFRAC', paneId:'candle_pane', visible:!LS.get('frHidden',false)}, true);
+  if (fit) frFit();
+}
+function frToggle(){ const h=!LS.get('frHidden',false); LS.set('frHidden',h); chart.overrideIndicator({name:'HFRAC', paneId:'candle_pane', visible:!h}); if (!h) frFit(); toast(h?'Fraktal skrit':'Fraktal prikazan') }
+
 /* ---------- graf ---------- */
 // med zoomom s koleščkom cenovna os ostane fiksna (kot ročno raztegnjena os v TV) do 'auto' / Ponastavi / menjave simbola ali intervala
 const yAxes = () => { try { return chart.getDrawPaneById('candle_pane').getYAxisComponents() } catch(e){ return [] } };
@@ -831,6 +902,7 @@ function load(){
   let tf = tfOf(state.tf);
   if (!allowedTf(s, tf)){ state.tf = s.dvol ? '1h' : 'D'; tf = tfOf(state.tf) }
   closeDtb(); selectedId=null; yAuto(true); chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'});
+  if (!frOn()) chart.removeIndicator({name:'HFRAC', paneId:'candle_pane'});
   chart.removeOverlay({groupId:'d'});
   chart.setSymbol({ticker:s.id, pricePrecision: s.pp!=null ? s.pp : ppFor((META.symbols[s.id]||{}).last), volumePrecision: 0});
   { const c=curOf(s); chart.setStyles({candle:{tooltip:{title:{color:'#d1d4dc', template:'{ticker} · {period}'+(c?' · '+c:'')}}}}); $('#curTag').textContent = c }
@@ -1175,7 +1247,7 @@ $('#k').addEventListener('contextmenu', e => {
         if (v==='rmi'){ state.inds.forEach(o=>rmInd(o.name)); state.inds=[]; saveInds() } });
   }, 0);
 });
-function resetView(keepAxis){ yAuto(true); chart.setBarSpace(8); chart.setOffsetRightDistance(80); chart.scrollToRealTime(); if (!keepAxis) setAxis(state.axis) }
+function resetView(keepAxis){ yAuto(true); chart.setBarSpace(8); chart.setOffsetRightDistance(80); frFit(); chart.scrollToRealTime(); if (!keepAxis) setAxis(state.axis) }
 
 /* ---------- spodnja vrstica ---------- */
 const RANGES = [['1D',864e5,'5m','15m'],['5D',4.32e8,'15m','15m'],['1M',2.592e9,'1h','1h'],['3M',7.776e9,'4h','4h'],['6M',1.5552e10,'D','D'],['YTD',null,'D','D'],['1Y',3.1536e10,'D','D'],['5Y',1.5768e11,'W','W'],['All',Infinity,'M','M']];
@@ -1369,6 +1441,7 @@ $('#mTf').onclick = e => { const s=symOf(state.sym);
   openPop(e.currentTarget, h, v=>{ if (v.startsWith('R:')){ const b=document.querySelector('#ranges [data-r="'+v.slice(2)+'"]'); if (b) b.click() } else { state.tf=v; load() } }) };
 function moreMenu(anchor){
   const h = item('reset','Ponastavi pogled grafa',SV('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/>'))+item('search','Iskanje simbola',SV('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'))+item('alarms','Alarmi (Telegram)',SV('<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>'))+item('drb','Deribit pozicije (ključ samo za branje)',SV('<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'))+
+    item('frac','Fraktal halving 2020→2024 (BTCUSD)','',!LS.get('frHidden',false))+
     item('ind','Indikatorji',SV('<path d="M3 17l5-6 4 4 8-9"/>'))+
     item('ct','Vrsta grafa',CTS.find(c=>c[0]===state.ct)[2])+'<hr>'+
     item('log','Logaritemska lestvica','',state.axis==='log')+item('pct','Odstotna lestvica','',state.axis==='pct')+item('lin','Navadna lestvica','',state.axis==='normal')+
@@ -1376,7 +1449,7 @@ function moreMenu(anchor){
     item('cross','Kazalec: križ',ICON.cross,state.cursor==='cross')+item('dot','Kazalec: pika',ICON.dot,state.cursor==='dot')+'<hr>'+
     item('tz','Časovni pas: '+(state.tz==='UTC'?'UTC':'Ljubljana'),'')+item('set','Nastavitve grafa','')+item('snap','Posnetek grafa','')+item('fs','Celozaslonski način','')+'<hr><div class="hd" style="text-transform:none">Verzija '+esc(BUILD.slice(0,7))+' · zaslon '+innerWidth+' px</div>';
   openPop(anchor, h, v=>{
-    if (v==='search') symbolSearch(); if (v==='alarms') alertDialog(); if (v==='drb') posDialog(); if (v==='ind') indDialog(); if (v==='ct') $('#ctBtn').click();
+    if (v==='search') symbolSearch(); if (v==='alarms') alertDialog(); if (v==='drb') posDialog(); if (v==='frac') frToggle(); if (v==='ind') indDialog(); if (v==='ct') $('#ctBtn').click();
     if (v==='log') setAxis('log'); if (v==='pct') setAxis('pct'); if (v==='lin') setAxis('normal'); if (v==='reset') resetView(true);
     if (v==='cross'||v==='dot') setCursor(v);
     if (v==='tz'){ state.tz = state.tz==='UTC'?'Europe/Ljubljana':'UTC'; chart.setTimezone(state.tz); LS.set('tz',state.tz); tick() }
@@ -1789,7 +1862,7 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   renderWL(); startLiveWL();
   state.inds.forEach(addInd);
   { const h=LS.get('maHidden',false), b=$('#maEye'); b.classList.toggle('off',h); b.innerHTML=SV('<path d="'+(h?EYE_OFF:EYE_OPEN)+'"/>')+'<span>MA</span>'; b.onclick=()=>setMaHidden(!LS.get('maHidden',false)) }
-  chart.subscribeAction('onIndicatorTooltipFeatureClick', d=>{ if (d && d.feature && d.feature.id==='eye' && d.indicator) toggleInd(d.indicator.name) });
+  chart.subscribeAction('onIndicatorTooltipFeatureClick', d=>{ if (d && d.feature && d.feature.id==='eye' && d.indicator){ if (d.indicator.name==='HFRAC') frToggle(); else toggleInd(d.indicator.name) } });
   load(); setAxis(state.axis);
 })();
 }
