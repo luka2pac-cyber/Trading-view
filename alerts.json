@@ -3,6 +3,16 @@
  "tg_offset": 926652564,
  "alerts": [
   {
+   "id": "AUTBTO",
+   "sym": "BTCUSD",
+   "price": 46409,
+   "op": "below",
+   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
+   "status": "active",
+   "created": 1796753000514,
+   "ref": 47176.51
+  },
+  {
    "id": "AUTDVO",
    "sym": "DVOL",
    "price": 81,
@@ -81,17 +91,6 @@
    "status": "active",
    "created": 1796476689145,
    "ref": 128.68
-  },
-  {
-   "id": "AUTBTO",
-   "sym": "BTCUSD",
-   "price": 46299,
-   "op": "below",
-   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
-   "status": "triggered",
-   "created": 1796729294080,
-   "ref": 47850.72,
-   "triggered": 1796745966780
   },
   {
    "id": "TWPCHS",
