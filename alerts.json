@@ -3,6 +3,16 @@
  "tg_offset": 926652564,
  "alerts": [
   {
+   "id": "AUTDVO",
+   "sym": "DVOL",
+   "price": 81,
+   "op": "above",
+   "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
+   "status": "active",
+   "created": 1796751194895,
+   "ref": 77.55
+  },
+  {
    "id": "AUTBTR",
    "sym": "BTCUSD",
    "price": 39375,
@@ -25,12 +35,12 @@
   {
    "id": "AUTDVR",
    "sym": "DVOL",
-   "price": 117,
+   "price": 119,
    "op": "above",
    "note": "AUTO 🔴 manj konservativno: DVOL, equity < MM zdaj – likvidacija pred vrati",
    "status": "active",
-   "created": 1796750294753,
-   "ref": 77.86
+   "created": 1796751194895,
+   "ref": 77.55
   },
   {
    "id": "1Y9U6U",
@@ -71,17 +81,6 @@
    "status": "active",
    "created": 1796476689145,
    "ref": 128.68
-  },
-  {
-   "id": "AUTDVO",
-   "sym": "DVOL",
-   "price": 78,
-   "op": "above",
-   "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
-   "status": "triggered",
-   "created": 1796741294738,
-   "ref": 75.95,
-   "triggered": 1796750057057
   },
   {
    "id": "AUTBTO",
