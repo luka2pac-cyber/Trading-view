@@ -13,16 +13,6 @@
    "ref": 47850.72
   },
   {
-   "id": "AUTBTO",
-   "sym": "BTCUSD",
-   "price": 46299,
-   "op": "below",
-   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
-   "status": "active",
-   "created": 1796729294080,
-   "ref": 47850.72
-  },
-  {
    "id": "ZAS43K",
    "sym": "BTCUSD",
    "price": 43000,
@@ -91,6 +81,17 @@
    "status": "active",
    "created": 1796476689145,
    "ref": 128.68
+  },
+  {
+   "id": "AUTBTO",
+   "sym": "BTCUSD",
+   "price": 46299,
+   "op": "below",
+   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
+   "status": "triggered",
+   "created": 1796729294080,
+   "ref": 47850.72,
+   "triggered": 1796745966780
   },
   {
    "id": "TWPCHS",
