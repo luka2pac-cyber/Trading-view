@@ -63,16 +63,6 @@
    "ref": 110.75
   },
   {
-   "id": "NMSZLE",
-   "sym": "BTCUSD",
-   "price": 35238,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1796467081517,
-   "ref": 44414.44
-  },
-  {
    "id": "IG1CNK",
    "sym": "BTCUSD",
    "price": 59492,
