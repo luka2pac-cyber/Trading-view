@@ -3,6 +3,16 @@
  "tg_offset": 926652564,
  "alerts": [
   {
+   "id": "AUTBTO",
+   "sym": "BTCUSD",
+   "price": 43952,
+   "op": "below",
+   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
+   "status": "active",
+   "created": 1796719993563,
+   "ref": 47851.25
+  },
+  {
    "id": "ZAS43K",
    "sym": "BTCUSD",
    "price": 43000,
