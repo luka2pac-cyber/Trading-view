@@ -325,7 +325,7 @@ const TFS = [
   {k:'30m',l:'30 minut',res:'30',ms:18e5,p:{type:'minute',span:30}},
   {k:'1h',l:'1 ura',res:'60',ms:36e5,p:{type:'hour',span:1},dv:'3600',y:'1h'},
   {k:'2h',l:'2 uri',res:'120',ms:72e5,p:{type:'hour',span:2}},
-  {k:'4h',l:'4 ure',res:'60',ms:144e5,p:{type:'hour',span:4},agg:'4h',y:'1h'},
+  {k:'4h',l:'4 ure',res:'60',ms:144e5,p:{type:'hour',span:4},dv:'3600',agg:'4h',y:'1h'},
   {k:'12h',l:'12 ur',res:'720',ms:432e5,p:{type:'hour',span:12},dv:'43200'},
   {k:'D',l:'1 dan',res:'1D',ms:864e5,p:{type:'day',span:1},dv:'1D',y:'1d'},
   {k:'W',l:'1 teden',res:'1D',ms:6048e5,p:{type:'week',span:1},dv:'1D',agg:'W',y:'1d'},
@@ -519,7 +519,7 @@ const loader = {
     if (s.dvol){
       subscribe('deribit_volatility_index.'+s.dvol.toLowerCase()+'_usd', d => {
         onDvol(s, d); if (symOf(state.sym)!==s) return;
-        const v=d.volatility, unit = tf.agg ? 864e5 : tf.ms, k=Math.floor(d.timestamp/unit)*unit;
+        const v=d.volatility, unit = tf.agg==='4h' ? 36e5 : tf.agg ? 864e5 : tf.ms, k=Math.floor(d.timestamp/unit)*unit;
         const src = tf.agg ? curRaw : rawBars, last = src[src.length-1];
         const bar = last && last.timestamp===k ? {...last, high:Math.max(last.high,v), low:Math.min(last.low,v), close:v} : {timestamp:k, open:v, high:v, low:v, close:v, volume:0};
         push(bar);
@@ -1270,7 +1270,7 @@ function resetView(keepAxis){ yAuto(true); chart.setBarSpace(8); chart.setOffset
 const RANGES = [['1D',864e5,'5m','15m'],['5D',4.32e8,'15m','15m'],['1M',2.592e9,'1h','1h'],['3M',7.776e9,'4h','4h'],['6M',1.5552e10,'D','D'],['YTD',null,'D','D'],['1Y',3.1536e10,'D','D'],['5Y',1.5768e11,'W','W'],['All',Infinity,'M','M']];
 $('#ranges').innerHTML = RANGES.map(r=>'<button data-r="'+r[0]+'" title="'+r[0]+'">'+r[0]+'</button>').join('');
 $('#ranges').onclick = e => { const b=e.target.closest('[data-r]'); if (!b) return; const r=RANGES.find(x=>x[0]===b.dataset.r); const s=symOf(state.sym);
-  let tf = s.src==='yahoo' ? (s.daily && !['D','W','M'].includes(r[3]) ? 'D' : r[3]) : r[2]; if (s.dvol && !tfOf(tf).dv) tf = {'5m':'1m','15m':'1h','4h':'1h'}[tf]||'D';
+  let tf = s.src==='yahoo' ? (s.daily && !['D','W','M'].includes(r[3]) ? 'D' : r[3]) : r[2]; if (s.dvol && !tfOf(tf).dv) tf = {'5m':'1m','15m':'1h'}[tf]||'D';
   pendingRange = r[0]==='YTD' ? Date.now()-Date.UTC(new Date().getUTCFullYear(),0,1) : r[1];
   if (state.tf===tf) applyRange(); else { state.tf=tf; tfTemp=true; load() } };
 function applyRange(){
