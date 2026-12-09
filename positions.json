@@ -1,0 +1,7 @@
+{
+ "_opis": "Povprečne nakupne cene odprtih pozicij (valuta grafa). Claude posodobi ob vsakem nakupu/prodaji; ob zaprtju pozicije ticker izbriše.",
+ "NVDA": {
+  "avg": 130.175,
+  "od": "2026-12-08"
+ }
+}

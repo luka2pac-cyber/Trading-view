@@ -338,6 +338,7 @@ const BS_STEP0 = {'1m':1,'3m':1,'5m':1,'15m':1,'30m':1,'1h':1,'2h':1,'4h':1,'12h
 
 /* ---------- simboli ---------- */
 let WL = [], META = {symbols:{}}, SYM = {};
+let HOLD = {}; // povprečne nakupne cene odprtih pozicij (positions.json) → modra črta na grafu
 function addSym(it, group){
   const s = {id:it.id, name:it.name||it.id, src:it.src||'yahoo', group:group||''};
   if (s.src==='deribit'){ s.inst=it.inst; if (it.inst.startsWith('DVOL:')) s.dvol=it.inst.slice(5); s.pp = s.dvol?2:/^ETH/.test(it.inst)?2:/-[CP]$/.test(it.inst)?4:1 }
@@ -490,7 +491,7 @@ const loader = {
       if (type==='init'){ if (!bars.length) setStatus('Ni podatkov za '+s.id,'bad'); else { headerPrice(); updateStatus() } }
       callback(out, {forward: !noMore && bars.length>0, backward:false});
       if (type==='init') setTimeout(()=>{ if (isUsSym(s) && (tf.k==='15m' || tf.k==='1h') && bars.some(b=>sessOf(b.timestamp))){ chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'}); chart.createIndicator({name:'EXTSES', paneId:'candle_pane'}, true) }
-        restoreDrawings(); extDraw(); applyRange(); drawAlerts(); frSync(true); if (state.sym===OPT_SYM) optOn() }, 0);
+        restoreDrawings(); extDraw(); holdDraw(); applyRange(); drawAlerts(); frSync(true); if (state.sym===OPT_SYM) optOn() }, 0);
     } catch(e){ setStatus('Napaka: '+(e.message||e)+' ('+s.id+')','bad'); callback([], false) }
   },
   subscribeBar: ({callback}) => {
@@ -1679,6 +1680,13 @@ reg({ name:'extLine', totalStep:2, needDefaultPointFigure:false,
     let y=P(d.p); const yl=P(d.last); if (Math.abs(y-yl)<19) y = yl + (y>=yl?19:-19); // ne prekrij oznake zadnje cene
     return [{type:'text', attrs:{x:0, y, text:d.pt, align:'left', baseline:'middle'}, styles:{color:'#fff', size:11, backgroundColor:d.c, borderRadius:2, paddingLeft:3, paddingRight:3, paddingTop:2, paddingBottom:2}, ignoreEvent:true}] }
 });
+// povprečna nakupna cena odprte pozicije iz positions.json: modra vodoravna črta (#2962ff, 2) z oznako in % do trenutne cene
+function holdDraw(){
+  chart.removeOverlay({groupId:'hold'}); const h=HOLD[state.sym], L=chart.getDataList(); if (!h || h.avg==null || !L.length) return;
+  const last=L[L.length-1], pct=(last.close/h.avg-1)*100, pp=(chart.getSymbol()||{}).pricePrecision??2;
+  chart.createOverlay({name:'perpLine', groupId:'hold', lock:true, points:[{timestamp:last.timestamp, value:h.avg},{timestamp:last.timestamp, value:h.avg}],
+    extendData:{t:last.timestamp, p:h.avg, txt:'Povp. cena '+fmt(h.avg,pp)+' · '+(pct>=0?'+':'')+pct.toFixed(1)+' %'}});
+}
 function extDraw(){
   chart.removeOverlay({groupId:'ext'}); const s=symOf(state.sym); if (!isUsSym(s)) return;
   const e=(META.symbols[s.id]||{}).ext, L=chart.getDataList(); if (!e || e.p==null || Date.now()-e.t >= EXT_MAX || !L.length) return;
@@ -1868,6 +1876,7 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   WL.forEach(g=>g.items.forEach(it=>addSym(it, g.group)));
   LS.get('customSyms',[]).forEach(id=>{ if(!SYM[id]) addSym({id,src:'deribit',inst:id},'Deribit') });
   await loadMeta();
+  try { const r = await fetch('positions.json?t='+Date.now()); if (r.ok) HOLD = await r.json() } catch(e){}
   try { const r = await fetch('tv_drawings.json?t='+Date.now()); if (r.ok){ const tv = await r.json();
     for (const [sid, list] of Object.entries(tv)){ if (LS.get('tvimp_'+sid,false)) continue;
       const key='draw_'+sid, cur=LS.get(key,[]);
