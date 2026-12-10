@@ -1429,8 +1429,16 @@ function startLiveWL(){
       const now=Date.now(); rpc('public/get_volatility_index_data',{currency:s.dvol,start_timestamp:now-3*864e5,end_timestamp:now,resolution:'1D'})
         .then(r=>{ const d=(r.data||[]).sort((a,b)=>a[0]-b[0]); const t=d[d.length-1]; if(!t) return; const l=live[s.id]=live[s.id]||{}; l.open=t[1]; if(l.last==null) l.last=t[4]; l.chg=(l.last/l.open-1)*100; paintRow(s.id); headerPrice() }).catch(()=>{});
     } else {
+      // % od odprtja dnevne sveče (00:00 UTC), enako kot Bitstamp in TradingView — ne Deribitov drseči 24h price_change
       const ch='ticker.'+s.inst+'.100ms'; wlChs.add(ch);
-      let tp=0; subscribe(ch, d=>{ const l=live[s.id]=live[s.id]||{}; l.last=d.last_price; l.chg=d.stats&&d.stats.price_change;
+      const dayOpen=()=>{ const d0=Math.floor(Date.now()/864e5)*864e5; const l=live[s.id]=live[s.id]||{}; l.day=d0;
+        rpc('public/get_tradingview_chart_data',{instrument_name:s.inst,start_timestamp:d0,end_timestamp:Date.now(),resolution:'60'})
+          .then(r=>{ if(!r||!r.ticks||!r.ticks.length) return; const i=r.ticks.findIndex(t=>t>=d0); if(i<0||l.day!==d0) return;
+            l.open=r.open[i]; if(l.last==null) l.last=r.close[r.close.length-1]; l.chg=(l.last/l.open-1)*100; paintRow(s.id); if (symOf(state.sym)===s) headerPrice() }).catch(()=>{}) };
+      dayOpen();
+      let tp=0; subscribe(ch, d=>{ const l=live[s.id]=live[s.id]||{}; l.last=d.last_price;
+        if (l.day!==Math.floor(Date.now()/864e5)*864e5){ l.open=null; l.chg=null; dayOpen() }
+        if (l.open) l.chg=(l.last/l.open-1)*100;
         const now=Date.now(); if (now-tp>500){ tp=now; paintRow(s.id); if (symOf(state.sym)===s) headerPrice() } });
     }
   }
