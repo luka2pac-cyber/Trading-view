@@ -7,7 +7,7 @@
    "sym": "BTCUSD",
    "price": 45800,
    "op": "below",
-   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
+   "note": "buy ordfer 1",
    "status": "active",
    "created": 1796893332892,
    "ref": 47643.47
