@@ -75,12 +75,12 @@
   {
    "id": "IG1CNK",
    "sym": "BTCUSD",
-   "price": 55095,
+   "price": 50602,
    "op": "above",
    "note": "",
    "status": "active",
-   "created": 1796811416811,
-   "ref": 48472.27
+   "created": 1796895295719,
+   "ref": 47657.24
   }
  ],
  "bot": "luka_charts_alarm_bot"
