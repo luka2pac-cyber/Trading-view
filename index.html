@@ -171,6 +171,13 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #wiPanel .wisum{position:sticky;top:0;background:#131722;padding-bottom:6px;min-height:34px}
 #wiPanel .wimini{display:none}
 #wiPanel .wimini b{padding:1px 6px;border-radius:4px}#wiPanel .wimini b.g{background:#0d3b2e}#wiPanel .wimini b.y{background:#5c4a0e}#wiPanel .wimini b.r{background:#8f1d28}
+#wiPanel .wiadd{margin-top:14px;border-top:2px solid #2962ff;padding-top:2px}
+#wiPanel .wisegs{display:flex;justify-content:space-between}#wiPanel .wisegs button{padding:5px 9px}
+#wiPanel .wirow{display:grid;grid-template-columns:1.2fr 1fr 58px;gap:5px;margin:6px 0}
+#wiPanel .wirow select,#wiPanel .wirow input{min-width:0;background:#0b0e14;color:#d1d4dc;border:1px solid #444;border-radius:4px;padding:5px 3px}
+#wiPanel .wikv{display:flex;justify-content:space-between;gap:8px;font-size:12px}#wiPanel .wikv span{color:#9598a1}#wiPanel .wikv b{text-align:right;font-weight:600}
+#wiPanel .wiadd button.pri{width:100%;margin:8px 0 2px;padding:7px}
+#wiPanel em{font-style:normal;font-size:10px;background:#2962ff;color:#fff;border-radius:3px;padding:0 4px}
 #wiPanel .wisec{color:#9598a1;font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin:8px 0 2px;border-bottom:1px solid #2a2e39}
 #wiPanel .wip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0}
 #wiPanel .wip label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;white-space:nowrap}
@@ -1876,9 +1883,37 @@ async function wiCalc(){
 function wiSoon(){ clearTimeout(WI.timer); WI.timer=setTimeout(wiCalc, 600) }
 // strošek posega: odkup kratkih po asku, prodaja dolgih po bidu (perp nima premije)
 function wiCost(){ const b=wiBook(); if (!b || !WI.sim || !WI.mk) return null; let c=0, ch=false, na=false;
-  for (const [n,a] of Object.entries(b.pos)){ const d=(WI.sim[n]??a)-a; if (Math.abs(d)<1e-9) continue; ch=true; if (n==='BTC-PERPETUAL') continue;
+  for (const n of wiKeys(b)){ const a=b.pos[n]||0, d=(WI.sim[n]??a)-a; if (Math.abs(d)<1e-9) continue; ch=true; if (n==='BTC-PERPETUAL') continue;
     const o=WI.mk.opt.get(n), p=o && (d>0 ? o.ask_price : o.bid_price); if (p==null){ na=true; continue } c+=d*p }
   return ch ? {c, na} : null }
+const wiKeys = b => [...new Set([...Object.keys(b.pos), ...Object.keys(WI.sim||{})])];
+// obrazec "Dodaj pozicijo" (samo simulacija) s ceno, break-even, max in Greeks
+function wiForm(){
+  const mk=WI.mk; if (!mk) return '';
+  const f=WI.form||(WI.form={side:-1, cp:'C', exp:null, k:null, q:1});
+  const all=[...mk.opt.keys()].map(n=>n.split('-')).filter(p=>p[3]===f.cp && expTs(p[1])>mk.t);
+  const exps=[...new Set(all.map(p=>p[1]))].sort((a,b)=>expTs(a)-expTs(b)); if (!exps.includes(f.exp)) f.exp=exps.find(e=>expTs(e)-mk.t>6*864e5)||exps[0];
+  const ks=all.filter(p=>p[1]===f.exp).map(p=>+p[2]).sort((a,b)=>a-b); if (!ks.includes(f.k)){ const t=f.k||mk.I*(f.cp==='C'?1.2:.8); f.k=ks.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a, ks[0]) }
+  const n='BTC-'+f.exp+'-'+f.k+'-'+f.cp, o=mk.opt.get(n);
+  const seg=(key,list)=>'<div class="wiseg">'+list.map(([v,t])=>'<button data-f="'+key+'" data-v="'+v+'" class="'+(f[key]===v?'on':'')+'">'+t+'</button>').join('')+'</div>';
+  let h='<div class="wiadd"><div class="wisec">Dodaj pozicijo</div>'+'<div class="wisegs">'+seg('side',[[-1,'Prodam'],[1,'Kupim']])+seg('cp',[['C','Call'],['P','Put']])+'</div>'+
+    '<div class="wirow"><select data-s="exp">'+exps.map(e=>'<option value="'+e+'"'+(e===f.exp?' selected':'')+'>'+e.replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2 $3')+'</option>').join('')+'</select>'+
+    '<select data-s="k">'+ks.map(k=>'<option value="'+k+'"'+(k===f.k?' selected':'')+'>'+k.toLocaleString('en-US')+'</option>').join('')+'</select>'+
+    '<input type="number" data-s="q" min="0.1" step="0.1" value="'+f.q+'"></div>';
+  if (o){
+    const q=f.side*f.q, I=mk.I, T=Math.max((expTs(f.exp)-mk.t)/31536e6,1e-6), r=Math.min(Math.log(o.underlying_price/I)/T,100), iv=o.mark_iv/100, call=f.cp==='C';
+    const px=f.side>0?o.ask_price:o.bid_price, pr=px??o.mark_price, tot=pr*f.q, v=wiOpt(I,f.k,r,iv,T,call), up=wiOpt(I*1.01,f.k,r,iv,T,call);
+    const vega=q*(wiOpt(I,f.k,r,iv+.01,T,call)[0]-v[0])*I, th=q*(wiOpt(I,f.k,r,iv,Math.max(T-1/365,1e-6),call)[0]-v[0])*I;
+    const be=call ? f.k/(1-pr) : f.k/(1+pr), money=x=>x.toFixed(4)+' ₿ ≈ '+usd(x*I);
+    const maxP=f.side<0 ? money(tot) : (call ? 'neomejen (v $)' : '≈ '+usd((f.k-pr*I)*f.q));
+    const maxL=f.side>0 ? money(tot) : (call ? 'neomejena (v $)' : '≈ '+usd((f.k-pr*I)*f.q)+' (cena → 0)');
+    const row=(a,b)=>'<div class="wikv"><span>'+a+'</span><b>'+b+'</b></div>', sg=x=>(x<0?'−':'+')+usd(Math.abs(x));
+    h+=row((f.side>0?'Plačaš (ask)':'Prejmeš (bid)')+(px==null?' – ni ponudbe, mark':''), money(tot))+row('IV', o.mark_iv.toFixed(1)+'%')+row('Break-even ob zapadlosti', '≈ '+usd(be))+
+      row('Max dobiček', maxP)+row('Max izguba', maxL)+row('Delta / gamma', (q*v[1]).toFixed(3)+' ₿ / '+(q*(up[1]-v[1])).toFixed(4))+row('Vega / theta', sg(vega)+' / '+sg(th)+' na dan')+
+      '<button id="wiAdd" class="pri" data-n="'+n+'">+ Dodaj v simulacijo</button>';
+  }
+  return h+'</div>';
+}
 function wiElpTxt(v){ if (!v) return '—'; if (v.length===1 && v[0]===0) return '<b style="color:#f23645">ŽE ZDAJ</b>'; if (!v.length) return 'ni';
   return v.map(x=>kfmt(WI.mk.I*(1+x/100))+' ('+(x>0?'+':'')+x.toFixed(0)+'%)').join(' · ') }
 function wiName(n){ if (n==='BTC-PERPETUAL') return 'PERP (USD)'; const p=n.split('-'); return kfmt(+p[2])+' '+(p[3]==='P'?'put':'call')+' · '+p[1].replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2 $3') }
@@ -1922,11 +1957,11 @@ function wiRender(){
       if (r.miss.length) h+='<div class="wimsg">Ni več na Deribitu (poteklo?): '+r.miss.join(', ')+'</div>';
     }
     h+='<div class="om">Formula iz Deribit Position Builderja (S:PM). DVOL +30 = vsem opcijam +30 točk IV, tako kot drsnik Volatility.<br>Knjiga '+new Date(b.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · equity '+b.eq+' ₿'+(age>12?' · <b style="color:#ffb74d">preveri, ali še drži</b>':'')+'</div></div>';
-    h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][1])+'">'+wiMm(r.grid[0][1])+'</b> · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][1])+'">'+wiMm(r.grid[WI.dv][1])+'</b> · −30% <b class="'+wiCls(r.grid[0][4])+'">'+wiMm(r.grid[0][4])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+'</div>';
+    h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][1])+'">'+wiMm(r.grid[0][1])+'</b> · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][1])+'">'+wiMm(r.grid[WI.dv][1])+'</b> · −30% <b class="'+wiCls(r.grid[0][4])+'">'+wiMm(r.grid[0][4])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+' <button id="wiToAdd">+ Dodaj pozicijo</button></div>';
     for (const [title,f] of [['Perp',n=>n==='BTC-PERPETUAL'],['Puti',n=>n.endsWith('-P')],['Calli',n=>n.endsWith('-C')]]){
-      const list=Object.keys(b.pos).filter(f).sort((x,y)=>(expTs(x.split('-')[1])||0)-(expTs(y.split('-')[1])||0) || +x.split('-')[2]- +y.split('-')[2]); if (!list.length) continue;
-      h+='<div class="wisec">'+title+'</div>'+list.map(n=>{ const a=b.pos[n], q=pos[n]??a; return '<div class="wip'+(q!==a?' ch':'')+'"><label><input type="checkbox" data-n="'+n+'"'+(q?' checked':'')+'><span>'+wiName(n)+'</span></label><input type="number" step="'+(n==='BTC-PERPETUAL'?1000:0.1)+'" data-q="'+n+'" value="'+q+'"></div>' }).join('') }
-    h+='</div></div>';
+      const list=wiKeys(b).filter(f).sort((x,y)=>(expTs(x.split('-')[1])||0)-(expTs(y.split('-')[1])||0) || +x.split('-')[2]- +y.split('-')[2]); if (!list.length) continue;
+      h+='<div class="wisec">'+title+'</div>'+list.map(n=>{ const a=b.pos[n], q=pos[n]??a??0; return '<div class="wip'+(q!==a?' ch':'')+'"><label><input type="checkbox" data-n="'+n+'"'+(q?' checked':'')+'><span>'+wiName(n)+(a==null?' <em>+</em>':'')+'</span></label><input type="number" step="'+(n==='BTC-PERPETUAL'?1000:0.1)+'" data-q="'+n+'" value="'+q+'"></div>' }).join('') }
+    h+=wiForm()+'</div></div>';
   }
   p.innerHTML=h; p.scrollTop=st; { const l=p.querySelector('.wil'); if (l) l.scrollTop=sl }
   const q=s=>p.querySelector(s), on=(s,f)=>{ const e=q(s); if (e) e.onclick=f };
@@ -1936,10 +1971,15 @@ function wiRender(){
   on('#wiSave', ()=>{ const nb=wiParse(q('#wiTa').value); if (!nb){ toast('Manjka EQUITY ali pozicije'); return } save(nb) });
   on('#wiDrb', ()=>{ const pos={}; for (const x of [...POS.fut.filter(x=>!x.lin), ...POS.list.filter(x=>!x.lin)]) pos[x.instrument_name]=x.size;
     const eq=parseFloat((q('#wiTa').value.match(/EQUITY\s+([\d.,]+)/i)||[])[1]?.replace(',','.')); if (!(eq>0)){ toast('Najprej vpiši vrstico EQUITY'); return } save({eq,pos,t:Date.now()}) });
+  on('#wiToAdd', ()=>q('.wiadd')?.scrollIntoView({behavior:'smooth', block:'nearest'}));
   on('#wiReset', ()=>{ WI.sim=null; wiRender(); wiCalc() });
   p.querySelectorAll('[data-dv]').forEach(e=>e.onclick=()=>{ WI.dv=+e.dataset.dv; LS.set('wiDv',WI.dv); wiCalc() });
-  const set=(n,v)=>{ WI.sim=WI.sim||{...b.pos}; WI.sim[n]=v; if (Object.keys(b.pos).every(k=>WI.sim[k]===b.pos[k])) WI.sim=null; wiRender(); wiSoon() };
-  p.querySelectorAll('input[data-n]').forEach(e=>e.onchange=()=>set(e.dataset.n, e.checked ? b.pos[e.dataset.n] : 0));
+  const set=(n,v)=>{ WI.sim=WI.sim||{...b.pos}; if (!v && b.pos[n]==null) delete WI.sim[n]; else WI.sim[n]=v;
+    if (wiKeys(b).every(k=>(WI.sim[k]??0)===(b.pos[k]??0))) WI.sim=null; wiRender(); wiSoon() };
+  p.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{ const k=e.dataset.f; WI.form[k]=k==='side'?+e.dataset.v:e.dataset.v; if (k==='cp') WI.form.k=null; wiRender() });
+  p.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{ const k=e.dataset.s; WI.form[k]=k==='exp'?e.value:Math.abs(parseFloat(e.value))||(k==='q'?1:null); wiRender() });
+  on('#wiAdd', ()=>{ const n=q('#wiAdd').dataset.n, cur=(WI.sim?WI.sim[n]:b.pos[n])??0; set(n, Math.round((cur+WI.form.side*WI.form.q)*1000)/1000); toast('Dodano v simulacijo') });
+  p.querySelectorAll('input[data-n]').forEach(e=>e.onchange=()=>set(e.dataset.n, e.checked ? b.pos[e.dataset.n]||0 : 0));
   p.querySelectorAll('input[data-q]').forEach(e=>e.onchange=()=>set(e.dataset.q, parseFloat(e.value)||0));
 }
 function wiOpen(){ let p=$('#wiPanel'); if (p){ p.remove(); return }
