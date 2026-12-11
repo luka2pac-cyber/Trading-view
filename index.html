@@ -135,7 +135,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #optCard tr.pexp td{color:#8a8a8a;font-size:11px;padding-bottom:3px;white-space:normal}
 #app.optmode #optBtn{background:#2962ff;color:#fff}
 #wiBtn{position:absolute;left:8px;bottom:190px;z-index:21;background:#2a2e39;color:#fff;border:1px solid #444;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}
-#wiPanel{position:fixed;left:56px;top:56px;width:760px;max-width:calc(100vw - 70px);max-height:calc(100vh - 100px);z-index:60;overflow:auto;background:#131722;color:#d1d4dc;border:1px solid #2a2e39;border-radius:10px;padding:14px;font-size:13px;line-height:1.5;box-shadow:0 8px 30px #000a;font-variant-numeric:tabular-nums}
+#wiPanel{position:fixed;left:56px;top:56px;width:790px;max-width:calc(100vw - 70px);max-height:calc(100vh - 100px);z-index:60;overflow:auto;background:#131722;color:#d1d4dc;border:1px solid #2a2e39;border-radius:10px;padding:14px;font-size:13px;line-height:1.5;box-shadow:0 8px 30px #000a;font-variant-numeric:tabular-nums}
 #wiPanel.edit{width:420px}
 #wiPanel .wih{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin-bottom:10px}
 #wiPanel .wist{color:#ffb74d;font-size:12px;flex:1;margin-left:12px}
@@ -144,14 +144,22 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #wiPanel textarea{width:100%;box-sizing:border-box;background:#0b0e14;color:#d1d4dc;border:1px solid #444;border-radius:5px;font:12px monospace;padding:6px}
 #wiPanel .om{color:#9598a1;font-size:11px;line-height:1.45}
 #wiPanel .wimsg{color:#ffb74d}
-#wiPanel .wib{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start}
+#wiPanel .wib{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
 #wiPanel .wir{display:flex;flex-direction:column;gap:10px;transition:opacity .2s}
 #wiPanel .wir.old{opacity:.5}
-#wiPanel .wics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#wiPanel .wic{border-radius:8px;padding:10px 12px;border:1px solid}
-#wiPanel .wic .big{font-size:28px;font-weight:700;line-height:1.3}
-#wiPanel .wic s{font-size:15px;color:#9598a1;font-weight:400}
-#wiPanel .wic.g{background:#0d2b23;border-color:#1b6b52}#wiPanel .wic.y{background:#3a2f0c;border-color:#8a701a}#wiPanel .wic.r{background:#4a141a;border-color:#b3303e}
+#wiPanel .wirisk{border:1px solid;border-radius:8px;padding:10px 12px}
+#wiPanel .wirisk>div>b{font-size:20px;margin-right:8px}#wiPanel .wirisk span{color:#b2b5be;font-size:12px}
+#wiPanel .wirisk.g{background:#0d2b23;border-color:#1b6b52}#wiPanel .wirisk.y{background:#3a2f0c;border-color:#8a701a}#wiPanel .wirisk.r{background:#4a141a;border-color:#b3303e}
+#wiPanel .wibar{position:relative;height:10px;background:#0b0e14;border-radius:5px;margin:8px 0 4px}
+#wiPanel .wibar i{display:block;height:100%;border-radius:5px}
+#wiPanel .wibar i.g{background:#26a69a}#wiPanel .wibar i.y{background:#e0b020}#wiPanel .wibar i.r{background:#f23645}
+#wiPanel .wibar u{position:absolute;top:-3px;width:2px;height:16px;background:#fff;margin-left:-1px}
+#wiPanel .wibarl>b{font-size:15px}
+#wiPanel .wits{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#wiPanel .wit{background:#1e222d;border-radius:8px;padding:8px 10px}
+#wiPanel .wit .v{font-size:20px;font-weight:700;white-space:nowrap}
+#wiPanel s{font-size:12px;color:#9598a1;font-weight:400}
+#wiPanel .wigr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-top:1px solid #2a2e39;border-bottom:1px solid #2a2e39;padding:6px 0}
 #wiPanel .wig{width:100%;border-collapse:separate;border-spacing:3px}
 #wiPanel .wig th{font-weight:400;color:#9598a1;text-align:left;font-size:11px;white-space:nowrap}
 #wiPanel .wig th b{color:#d1d4dc;font-weight:500;margin-left:4px}
@@ -170,7 +178,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #wiPanel .wip.ch span{color:#ffb74d}
 #wiPanel .wip input[type=number]{width:70px;background:#0b0e14;color:#d1d4dc;border:1px solid #444;border-radius:4px;padding:3px 5px}
 @media(max-width:900px){#wiPanel,#wiPanel.edit{left:4px;right:4px;width:auto;max-width:none;top:50px;bottom:64px;max-height:none;padding:10px}
-#wiPanel .wib{grid-template-columns:1fr}#wiPanel .wil{max-height:none;overflow:visible;border-left:0;padding-left:0}#wiPanel .wisum{top:-10px;padding-top:6px}#wiPanel .wimini{display:block;margin-bottom:4px}}
+#wiPanel .wib{grid-template-columns:1fr}#wiPanel .wit .v{font-size:17px}#wiPanel .wigr b{font-size:12px}#wiPanel .wil{max-height:none;overflow:visible;border-left:0;padding-left:0}#wiPanel .wisum{top:-10px;padding-top:6px}#wiPanel .wimini{display:block;margin-bottom:4px}}
 @media(max-width:900px){#optCard{top:6px;right:62px;font-size:11px;max-width:calc(100% - 70px);padding:6px 8px}}
 @media(max-width:390px){#chg{display:none}#symBtn{font-size:19px!important}}
 @media(max-width:900px){#symBtn.long{font-size:17px!important;padding:6px 4px!important}}
@@ -1823,7 +1831,7 @@ function wiPM(mk, eq0, pos, dv, s){
     sMin+=PM.minMove*Math.abs(A); sAll+=basic*g.all; sFs+=basic*g.fs }
   const roll=Math.max(sMin, Math.abs(sFs<0?Math.min(Math.max(sAll,sFs),0):Math.max(Math.min(sAll,sFs),0)));
   const mm=(roll+Math.abs(worst))*PM.mm;
-  return {eq, mm, ratio: eq<=0 ? 9.9999 : Math.min(mm/eq, 9.9999)};
+  return {eq, mm, nd:Object.values(exp).reduce((x,g)=>x+g.all,0), ratio: eq<=0 ? 9.9999 : Math.min(mm/eq, 9.9999)};
 }
 // likvidacija: najbližja sprememba cene (v %), kjer MM doseže 100 %. [0] = že zdaj, [] = ni.
 function wiElp(mk, eq, pos, dv){
@@ -1831,9 +1839,27 @@ function wiElp(mk, eq, pos, dv){
   for (const [dir,lim] of [[-1,.9],[1,2]]){ for (let x=.01;x<=lim+1e-9;x+=.01){ if (!f(dir*x)) continue; let lo=x-.01, hi=x; for (let k=0;k<12;k++){ const c=(lo+hi)/2; if (f(dir*c)) hi=c; else lo=c } out.push(dir*hi*100); break } }
   return out;
 }
+// metrike za vrh panela: koliko rezerve je do likvidacije + Greeks celotne knjige
+function wiMet(mk, eq, pos){
+  const now=wiPM(mk,eq,pos,0,0), up=wiPM(mk,eq,pos,0,.01), v1=wiPM(mk,eq,pos,1,0);
+  let dvR=null; for (let d=0;d<=150;d++){ if (wiPM(mk,eq,pos,d,0).ratio>=1){ dvR=d; break } }
+  let th=0; for (const [n,a] of Object.entries(pos)){ const o=mk.opt.get(n); if (!a || !o) continue; const p=n.split('-'), T=(expTs(p[1])-mk.t)/31536e6; if (T<=0) continue;
+    const r=Math.min(Math.log(o.underlying_price/mk.I)/T,100), px=t=>wiOpt(mk.I,+p[2],r,o.mark_iv/100,t,p[3]==='C')[0]; th+=a*(px(Math.max(T-1/365,1e-6))-px(T))*mk.I }
+  const delta=now.nd+now.eq; // kot Deribit "delta total": pozicije + BTC zavarovanje
+  return {mm:now.ratio, dvR, delta, gamma:up.nd+up.eq-delta, vega:(v1.eq-now.eq)*mk.I, theta:th, elp:wiElp(mk,eq,pos,0)};
+}
+// razdalja do cene v standardnih odklonih za 30 dni pri današnjem DVOL
+const wiSig = (mk, pct) => mk.dvol ? Math.abs(Math.log(1+pct/100))/(mk.dvol/100*Math.sqrt(30/365)) : null;
+function wiRisk(mk, m){
+  const near=m.elp[0]===0 && m.elp.length===1 ? 0 : Math.min(...m.elp.map(x=>wiSig(mk,x)??99), 99), dv=m.dvR??999;
+  const why=[]; const lvl=(red,yel,txt)=>{ if (red){ why.push(txt); return 2 } if (yel){ why.push(txt); return 1 } return 0 };
+  const L=Math.max(lvl(m.mm>=.7, m.mm>=.5, 'MM '+wiMm(m.mm)), lvl(dv<15, dv<40, 'DVOL rezerva samo +'+dv), lvl(near<.7, near<1.5, 'likvidacija '+near.toFixed(1)+'σ stran'));
+  return {L, name:['VARNO','POZOR','NEVARNO'][L], cls:['g','y','r'][L], why:why.join(' · ')};
+}
 async function wiMarket(){
   const [book, perp] = await Promise.all([rpc('public/get_book_summary_by_currency',{currency:'BTC', kind:'option'}), rpc('public/ticker',{instrument_name:'BTC-PERPETUAL'})]);
-  return {I:perp.index_price, perp, opt:new Map(book.map(o=>[o.instrument_name,o])), t:Date.now()};
+  let dvol=null; try { const d=await rpc('public/get_volatility_index_data',{currency:'BTC', start_timestamp:Date.now()-72e5, end_timestamp:Date.now(), resolution:'60'}); dvol=d.data.at(-1)[4] } catch(e){}
+  return {dvol, I:perp.index_price, perp, opt:new Map(book.map(o=>[o.instrument_name,o])), t:Date.now()};
 }
 async function wiCalc(){
   const b=wiBook(); if (!b) return; clearTimeout(WI.timer); if (WI.busy){ WI.again=true; return } WI.busy=true; WI.again=false; wiRender();
@@ -1842,6 +1868,7 @@ async function wiCalc(){
     const res={grid:{}, elp:{}, miss:Object.keys(pos).filter(n=>n!=='BTC-PERPETUAL' && !mk.opt.has(n))};
     for (const dv of WI_DV){ res.grid[dv]=WI_SH.map(sh=>wiPM(mk,b.eq,pos,dv,sh).ratio);
       if (dv===0 || dv===WI.dv) res.elp[dv]=wiElp(mk,b.eq,pos,dv) }
+    res.met=wiMet(mk,b.eq,pos);
     WI.res=res; WI.err=null; if (!WI.sim) WI.base=res; WI.busy=false; if (WI.again) return wiCalc(); wiRender(); wiDraw();
   } catch(e){ WI.busy=false; WI.err='Napaka: '+(e.message||e); if (WI.again) return wiCalc(); wiRender() }
 }
@@ -1857,11 +1884,24 @@ function wiElpTxt(v){ if (!v) return '—'; if (v.length===1 && v[0]===0) return
 function wiName(n){ if (n==='BTC-PERPETUAL') return 'PERP (USD)'; const p=n.split('-'); return kfmt(+p[2])+' '+(p[3]==='P'?'put':'call')+' · '+p[1].replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2 $3') }
 function wiCls(m){ return m>=1?'r':m>=0.6?'y':'g' }
 function wiMm(m){ return m>=1?'LIKV':Math.round(m*100)+'%' }
-function wiCard(title, r, base, dv){
-  const m=r.grid[dv][1], el=r.elp[dv]||[], was=base && base!==r ? base.grid[dv][1] : null;
-  const side=f=>{ if (!r.elp[dv]) return '…'; if (el.length===1 && el[0]===0) return 'zdaj'; const x=el.find(f); return x==null?'ni':kfmt(WI.mk.I*(1+x/100))+' <small>'+(x>0?'+':'')+x.toFixed(0)+'%</small>' };
-  return '<div class="wic '+wiCls(m)+'"><div class="om">'+title+'</div><div class="big">'+(was!=null && wiMm(was)!==wiMm(m)?'<s>'+wiMm(was)+'</s> ':'')+wiMm(m)+'</div>'+
-    '<div>▼ '+side(x=>x<0)+'</div><div>▲ '+side(x=>x>0)+'</div></div>' }
+function wiTop(r, base){
+  const m=r.met, mk=WI.mk, k=wiRisk(mk,m), was=base && base!==r ? base.met : null, dv=WI.dv, m2=r.grid[dv][1];
+  const old=(x,y)=>was && x!==y ? '<s>'+x+'</s> ' : '';
+  const liq=(met,dir)=>{ if (met.elp.length===1 && met.elp[0]===0) return 'zdaj'; const x=met.elp.find(v=>dir<0?v<0:v>0); return x==null?'ni':kfmt(mk.I*(1+x/100)) };
+  const liqSub=dir=>{ const x=m.elp.find(v=>dir<0?v<0:v>0), e2=(r.elp[dv]||[]).find(v=>dir<0?v<0:v>0);
+    return (x==null?'&nbsp;':(x>0?'+':'')+x.toFixed(0)+'%'+(wiSig(mk,x)!=null?' · '+wiSig(mk,x).toFixed(1)+'σ':''))+'<br>pri DVOL +'+dv+': '+(e2==null?'ni':kfmt(mk.I*(1+e2/100))) };
+  const dvt=x=>x==null?'>150':'+'+x;
+  const tile=(title,val,sub)=>'<div class="wit"><div class="om">'+title+'</div><div class="v">'+val+'</div><div class="om">'+sub+'</div></div>';
+  const sg=(x,d)=>(x>0?'+':'')+x.toFixed(d), usg=x=>(x<0?'−':'+')+usd(Math.abs(x));
+  return '<div class="wirisk '+k.cls+'"><div><b>'+k.name+'</b> <span>'+k.why+'</span></div>'+
+    '<div class="wibar"><i class="'+wiCls(m.mm)+'" style="width:'+Math.min(m.mm,1)*100+'%"></i><u style="left:'+Math.min(m2,1)*100+'%"></u></div>'+
+    '<div class="wibarl">MM zdaj '+old(was&&wiMm(was.mm),wiMm(m.mm))+'<b>'+wiMm(m.mm)+'</b> <span>| pri DVOL +'+dv+': <b>'+wiMm(m2)+'</b></span></div></div>'+
+    '<div class="wits">'+tile('Likvidacija gor ▲', old(was&&liq(was,1),liq(m,1))+liq(m,1), liqSub(1))+
+      tile('Likvidacija dol ▼', old(was&&liq(was,-1),liq(m,-1))+liq(m,-1), liqSub(-1))+
+      tile('DVOL rezerva', old(was&&dvt(was.dvR),dvt(m.dvR))+dvt(m.dvR), mk.dvol && m.dvR!=null ? 'zdaj '+mk.dvol.toFixed(0)+' → likv. pri '+(mk.dvol+m.dvR).toFixed(0) : 'točk IV do likvidacije')+'</div>'+
+    '<div class="wigr">'+[['Δ delta',sg(m.delta,2)+' ₿',usg(m.delta*mk.I)],['Γ gamma',sg(m.gamma,3)+' ₿','na +1% cene'],['Vega',usg(m.vega),'na +1 točko IV'],['Θ theta',usg(m.theta),'na dan']]
+      .map(g=>'<div><div class="om">'+g[0]+'</div><b>'+g[1]+'</b><div class="om">'+g[2]+'</div></div>').join('')+'</div>';
+}
 function wiRender(){
   const p=$('#wiPanel'); if (!p) return; const b=wiBook(), st=p.scrollTop, sl=(p.querySelector('.wil')||{}).scrollTop||0;
   let h='<div class="wih"><b>Kaj če · MM</b><span class="wist">'+(WI.busy?'računam …':'')+'</span><span><button id="wiEdit">Knjiga</button><button id="wiX">✕</button></span></div>';
@@ -1875,8 +1915,7 @@ function wiRender(){
     h+='<div class="wib"><div class="wir'+(WI.busy?' old':'')+'">';
     if (WI.err) h+='<div class="wimsg">'+WI.err+'</div>';
     if (r){
-      h+='<div class="wics">'+wiCard('Zdaj', r, WI.base, 0)+wiCard('DVOL +'+WI.dv, r, WI.base, WI.dv)+'</div>';
-      h+='<div class="om">Veliko število = MM pri današnji ceni · ▼▲ = likvidacijska cena dol / gor</div>';
+      h+=wiTop(r, WI.base);
       h+='<div class="wiseg">DVOL šok '+[15,30,60].map(v=>'<button data-dv="'+v+'" class="'+(v===WI.dv?'on':'')+'">+'+v+'</button>').join('')+'</div>';
       h+='<table class="wig"><tr><th>Cena</th>'+WI_DV.map(v=>'<th>DVOL +'+v+'</th>').join('')+'</tr>'+WI_SH.map((s,i)=>'<tr class="'+(s===0?'now':'')+'"><th>'+(s>0?'+':'')+Math.round(s*100)+'% <b>'+kfmt(WI.mk.I*(1+s))+'</b></th>'+WI_DV.map(v=>{ const m=r.grid[v][i];
         return '<td class="'+wiCls(m)+'">'+wiMm(m)+'</td>' }).join('')+'</tr>').join('')+'</table>';
