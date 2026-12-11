@@ -2047,14 +2047,13 @@ function csTrigger(mk, K, ex, T){
   for (let i=0;i<40;i++){ const m=(lo+hi)/2; if (dl(m)>=target) hi=m; else lo=m } return hi;
 }
 // oceni vse calle ene strategije
-function csScan(tab){
+function csScan(tab, want){
   const d=CS.d, mk=d.mk, b=wiBook(), I=mk.I, base=WI.sim||b.pos, dvol=d.dvol, resDv=LS.get('csResDv',60);
   const calls=[...mk.opt.values()].map(o=>({o, p:o.instrument_name.split('-')})).filter(x=>x.p[3]==='C' && expTs(x.p[1])>mk.t);
   const dow=new Date().getDay();
   const inTab=x=>{ const n=csDays(x.p[1]); return tab==='w' ? n===2||n===3 : tab==='v' ? [0,6].includes(new Date(expTs(x.p[1])).getUTCDay()) && n>=1 && n<=3 : tab==='m' ? n>=5 && n<=24 : n>=28 };
   const exps=[...new Set(calls.filter(inTab).map(x=>x.p[1]))].sort((a,b)=>expTs(a)-expTs(b));
-  if (!exps.includes(CS.exp[tab])) CS.exp[tab]= tab==='m' ? (exps.find(e=>csDays(e)>=10)||exps[0]) : tab==='v' ? (exps.find(e=>new Date(expTs(e)).getUTCDay()===0)||exps[0]) : exps[0];
-  const ex=CS.exp[tab]; if (!ex) return {exps, ex:null, rows:[]};
+  const ex=exps.includes(want) ? want : exps[0]; if (!ex) return {exps, ex:null, rows:[]};
   const n=csDays(ex), T=Math.max((expTs(ex)-mk.t)/31536e6,1e-6), list=calls.filter(x=>x.p[1]===ex);
   const atm=list.reduce((a,x)=>Math.abs(+x.p[2]-I)<Math.abs(+a.p[2]-I)?x:a, list[0]).o.mark_iv/100;
   const mmNow=wiPM(mk,b.eq,base,0,0).ratio;
@@ -2113,6 +2112,15 @@ function csScan(tab){
   }
   return {exps, ex, rows, mmNow};
 }
+// zavihek: oceni vse zapadlosti; brez ročne izbire pokaže prvo z najboljšim semaforjem
+function csTabEval(tab){
+  const exps=csScan(tab).exps, rank={g:2,y:1,r:0};
+  const all=exps.map(e=>{ const res=csScan(tab,e); return {e, res, L:csLight(res)} });
+  const pref=e=> tab==='m' ? (csDays(e)>=10?0:1) : tab==='v' ? (new Date(expTs(e)).getUTCDay()===0?0:1) : 0;
+  const best=[...all].sort((a,b)=>rank[b.L.c]-rank[a.L.c] || pref(a.e)-pref(b.e) || expTs(a.e)-expTs(b.e))[0];
+  const sel=all.find(x=>x.e===CS.exp[tab]) || best;
+  return {all, sel, best, res:sel?sel.res:{exps:[],ex:null,rows:[],mmNow:wiPM(CS.d.mk,wiBook().eq,WI.sim||wiBook().pos,0,0).ratio}};
+}
 const csDot = c => '<i class="csd '+c+'"></i>';
 const csStress = pos => wiPM(CS.d.mk, wiBook().eq, pos, 50, -0.3).ratio;
 function csLight(res){
@@ -2143,12 +2151,12 @@ function csDetail(r){
 function csHtml(){
   if (!wiBook()) return '<div class="wimsg">Najprej shrani knjigo (gumb Knjiga).</div>';
   if (!CS.d) return '<div class="om">'+(CS.err||'Nalagam verigo in podatke …')+'</div>';
-  const d=CS.d, all={}; for (const [k] of CS_TABS) all[k]=csScan(k);
-  const lights={}; for (const [k] of CS_TABS) lights[k]=csLight(all[k]);
+  const d=CS.d, ev={}; for (const [k] of CS_TABS) ev[k]=csTabEval(k);
+  const lights={}; for (const [k] of CS_TABS) lights[k]=ev[k].best ? ev[k].best.L : {c:'r', t:'ni zapadlosti'};
   if (!CS.tab) CS.tab=(CS_TABS.find(([k])=>lights[k].c==='g')||CS_TABS.find(([k])=>lights[k].c==='y')||CS_TABS[0])[0];
-  const res=all[CS.tab], L=lights[CS.tab], first=wiMet(d.mk, wiBook().eq, WI.sim||wiBook().pos), upx=first.elp.find(x=>x>0), upS=upx!=null?wiSig(d.mk,upx):null;
+  const T=ev[CS.tab], res=T.res, L=T.sel ? T.sel.L : lights[CS.tab], first=wiMet(d.mk, wiBook().eq, WI.sim||wiBook().pos), upx=first.elp.find(x=>x>0), upS=upx!=null?wiSig(d.mk,upx):null;
   const age=(Date.now()-wiBook().t)/36e5;
-  let h='<div class="cslight '+L.c+'"><div class="lamp">'+['r','y','g'].map(c=>'<i class="'+c+(c===L.c?' on':'')+'"></i>').join('')+'</div><div><b>'+{g:'PRODAJA OK',y:'POČAKAJ / PRESODI',r:'NE PRODAJAJ'}[L.c]+'</b><div>'+CS_TABS.find(t=>t[0]===CS.tab)[1]+': '+L.t+'</div></div></div>';
+  let h='<div class="cslight '+L.c+'"><div class="lamp">'+['r','y','g'].map(c=>'<i class="'+c+(c===L.c?' on':'')+'"></i>').join('')+'</div><div><b>'+{g:'PRODAJA OK',y:'POČAKAJ / PRESODI',r:'NE PRODAJAJ'}[L.c]+'</b><div>'+CS_TABS.find(t=>t[0]===CS.tab)[1]+(res.ex?' · '+res.ex.replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2'):'')+': '+L.t+'</div></div></div>';
   const chip=(c,t)=>'<span>'+csDot(c)+t+'</span>';
   h+='<div class="cschips">'+chip(d.timing,'Timing: cena 24h '+(d.dp>0?'+':'')+d.dp.toFixed(1)+' %, DVOL '+(d.ddv>0?'+':'')+d.ddv.toFixed(1))+
     chip(res.mmNow<.45?'g':res.mmNow<.5?'y':'r','MM '+wiMm(res.mmNow))+chip(d.dvol>=38?'g':'y','DVOL '+d.dvol.toFixed(1))+
@@ -2157,7 +2165,7 @@ function csHtml(){
   if (upS!=null && upS<1.5) h+='<div class="csnote">⚠️ Model kaže likvidacijo navzgor blizu. To ni skladno s pravilom 7.12. (rast cene ni tveganje) – preveri v Deribit Position Builderju.</div>';
   if (WI.sim) h+='<div class="csnote">Računam na tvoji simulaciji iz "Kaj če". <button id="csReset">Ponastavi</button></div>';
   h+='<div class="cstabs">'+CS_TABS.map(([k,t])=>'<button data-tab="'+k+'" class="'+(k===CS.tab?'on':'')+'">'+csDot(lights[k].c)+t+'</button>').join('')+'</div>';
-  h+='<div class="cstabs">'+res.exps.map(e=>'<button data-ex="'+e+'" class="'+(e===res.ex?'on':'')+'">'+e.replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2')+' <small>'+csDays(e)+'d</small></button>').join('')+'</div>';
+  h+='<div class="cstabs">'+T.all.map(({e,L})=>'<button data-ex="'+e+'" class="'+(e===res.ex?'on':'')+'">'+csDot(L.c)+e.replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2')+' <small>'+csDays(e)+'d</small></button>').join('')+'</div>';
   if (CS.tab==='w') h+='<div class="om">res-DVOL <input type="number" id="csRes" value="'+LS.get('csResDv',60)+'"> (kot celica K4 v sheetu)</div>';
   if (!res.ex) h+='<div class="om">Na Deribitu zdaj ni zapadlosti v tem oknu.</div>';
   else h+='<table class="cst"><tr><th>Strike</th><th>Premija $</th><th>ROI/dan</th><th>'+(CS.tab==='l'?'Ladder':'σ')+'</th><th>Δ</th><th>MM po</th><th></th></tr>'+
