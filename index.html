@@ -1783,44 +1783,65 @@ function posDialog(){
 const RSI_OFF=['RSI','RSIMFI'];
 function rsiSync(){ for (const o of state.inds){ if (!RSI_OFF.includes(o.name)) continue; const has=chart.getIndicators({name:o.name}).length>0;
   if (state.sym===OPT_SYM){ if (has) rmInd(o.name) } else if (!has) addInd(o) } }
-const PB='https://panorama-server.drb-projects.com/api/';
 const WI={dv:LS.get('wiDv',30), sim:null, mk:null, res:null, busy:false, lines:[]};
 const WI_DV=[0,15,30,60], WI_SH=[0.1,0,-0.1,-0.2,-0.3,-0.4];
 const wiBook = () => LS.get('wiBook', null); // samo v tem brskalniku
 function wiParse(txt){ const pos={}; let eq=null; for (const l of txt.split('\n')){ const p=l.trim().split(/\s+/); if (p.length<2) continue; const n=p[0].toUpperCase(), v=parseFloat(p[1].replace(',','.')); if (!isFinite(v)) continue;
   if (n==='EQUITY') eq=v; else if (/^BTC-(PERPETUAL|\d{1,2}[A-Z]{3}\d{2}-\d+-[CP])$/.test(n) && v) pos[n]=v } return eq>0 && Object.keys(pos).length ? {eq,pos,t:Date.now()} : null }
 const wiText = b => b ? 'EQUITY '+b.eq+'\n'+Object.entries(b.pos).map(([n,a])=>n+' '+a).join('\n') : '';
+// Ista formula kot jo Deribit Position Builder računa v brskalniku (S:PM, BTC inverzne opcije + inverzni perp).
+// DVOL šok se PRIŠTEJE; razpon volatilnosti za margin se računa iz DANAŠNJE IV (zato ne prek strežniškega API-ja).
+const PM={range:.14, up:.4, down:.25, minUp:.5, vpShort:.3, vpLong:.13, mm:.8, offset:.6, maxOff:2e7, damp:2e5, annMove:.05, minMove:.005,
+  moves:[-4,-3,-2,-1,0,1,2,3,4].map(i=>i*.035), ext:[-.66,-.33,.5,1,2,3,4,5]};
 function wiN(x){ const t=1/(1+.2316419*Math.abs(x)), d=.3989423*Math.exp(-x*x/2), p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return x>0?1-p:p }
-function wiBS(F,K,T,v,cp){ const d1=(Math.log(F/K)+v*v*T/2)/(v*Math.sqrt(T)), d2=d1-v*Math.sqrt(T), c=F*wiN(d1)-K*wiN(d2); return (cp==='C'?c:c-F+K)/F }
+// vrne [cena opcije v BTC, netDelta v BTC]
+function wiOpt(S,K,r,v,T,call){ const sq=Math.sqrt(Math.max(T,1e-7)), vv=Math.max(v,1e-4), d1=(Math.log(S/K)+(r+vv*vv/2)*T)/(vv*sq), n1=wiN(d1), n2=wiN(d1-vv*sq), g=Math.exp(-r*T);
+  const usd=call ? S*n1-K*g*n2 : K*g*(1-n2)-S*(1-n1), p=usd/S; return [p, (call?n1:n1-1)-p] }
+// equity in MM ob spremembi cene s (npr. -0.2) in DVOL šoku dv (točke IV)
+function wiPM(mk, eq0, pos, dv, s){
+  const I=mk.I, S=I*(1+s), shift=dv/100, M=PM.moves.map(()=>[0,0,0]), X=PM.ext.map(()=>0), exp={}; let eq=eq0;
+  const add=(key,nd,hedge)=>{ const g=exp[key]||(exp[key]={all:0,fs:0}); g.all+=nd; if (hedge) g.fs+=nd };
+  for (const [n,a] of Object.entries(pos)){ if (!a) continue;
+    if (n==='BTC-PERPETUAL'){ const mark=mk.perp.mark_price, sm=S*mark/I; eq+=a/mark-a/sm; add('PERP',a/sm,true);
+      PM.moves.forEach((h,i)=>{ const v=h/(1+h)*a/sm; for (let j=0;j<3;j++) M[i][j]+=v });
+      PM.ext.forEach((h,i)=>{ X[i]+=h/(1+h)*a/sm*(PM.range/Math.abs(h))*S*(1+h)/(S*(1+Math.sign(h)*PM.range)) });
+      continue }
+    const o=mk.opt.get(n); if (!o) continue; const p=n.split('-'), ex=expTs(p[1]), days=(ex-mk.t)/864e5; if (days<=0) continue;
+    const T=days/365, K=+p[2], call=p[3]==='C', iv=o.mark_iv/100, r=Math.min(Math.log(o.underlying_price/I)/T,100);
+    const sim=wiOpt(S,K,r,Math.max(0,iv+shift),T,call); eq+=a*(sim[0]-wiOpt(I,K,r,iv,T,call)[0]); add(p[1], a*sim[1], a<0);
+    const m=Math.pow(30/days, days<30?PM.vpShort:PM.vpLong), vols=[Math.max(iv*(1-m*PM.down),0), iv, Math.max(iv*(1+m*PM.up),PM.minUp)];
+    const base=vols.map(v=>wiOpt(S,K,r,v,T,call)[0]), val=(h,j)=>a*(wiOpt(S*(1+h),K,r,Math.max(0,vols[j]+shift),T,call)[0]-base[j]);
+    PM.moves.forEach((h,i)=>{ for (let j=0;j<3;j++) M[i][j]+=val(h,j) });
+    PM.ext.forEach((h,i)=>{ X[i]+=val(h,2)*(PM.range/Math.abs(h))*S*(1+h)/(S*(1+Math.sign(h)*PM.range)) });
+  }
+  let worst=0;
+  for (const row of M) for (const v of row) worst=Math.min(worst, v<0?v:Math.min(v*PM.offset, PM.maxOff/I));
+  X.forEach((v,i)=>{ const h=PM.ext[i], lim=(Math.max(Math.abs(h)/PM.range,1)-1)*PM.damp/((1+Math.sign(h)*PM.range)*I); if (v<0) worst=Math.min(worst, -(Math.abs(v)-Math.min(lim,Math.abs(v)))) });
+  // roll shock po zapadlostih (delta shock se sproži šele nad 20 mio $ delte, tu ga ni)
+  let sMin=0, sAll=0, sFs=0;
+  for (const [key,g] of Object.entries(exp)){ const A=g.fs<0?Math.min(0,Math.max(g.all,g.fs)):Math.max(0,Math.min(g.all,g.fs)), t=key==='PERP'?0:(expTs(key)-mk.t)/31536e6, basic=Math.max(Math.exp(PM.annMove*t)-1,PM.minMove);
+    sMin+=PM.minMove*Math.abs(A); sAll+=basic*g.all; sFs+=basic*g.fs }
+  const roll=Math.max(sMin, Math.abs(sFs<0?Math.min(Math.max(sAll,sFs),0):Math.max(Math.min(sAll,sFs),0)));
+  const mm=(roll+Math.abs(worst))*PM.mm;
+  return {eq, mm, ratio: eq<=0 ? 9.9999 : Math.min(mm/eq, 9.9999)};
+}
+// likvidacija: najbližja sprememba cene (v %), kjer MM doseže 100 %. [0] = že zdaj, [] = ni.
+function wiElp(mk, eq, pos, dv){
+  const f=s=>wiPM(mk,eq,pos,dv,s).ratio>=1; if (f(0)) return [0]; const out=[];
+  for (const [dir,lim] of [[-1,.9],[1,2]]){ for (let x=.01;x<=lim+1e-9;x+=.01){ if (!f(dir*x)) continue; let lo=x-.01, hi=x; for (let k=0;k<12;k++){ const c=(lo+hi)/2; if (f(dir*c)) hi=c; else lo=c } out.push(dir*hi*100); break } }
+  return out;
+}
 async function wiMarket(){
   const [book, perp] = await Promise.all([rpc('public/get_book_summary_by_currency',{currency:'BTC', kind:'option'}), rpc('public/ticker',{instrument_name:'BTC-PERPETUAL'})]);
   return {I:perp.index_price, perp, opt:new Map(book.map(o=>[o.instrument_name,o])), t:Date.now()};
 }
-// stanje po DVOL šoku: vsem opcijam prištej dv točk IV; equity = zdajšnji + sprememba vrednosti obdržanih opcij
-function wiState(mk, eq, pos, dv){
-  const I=mk.I, tickers={BTC:{instrument_name:'BTC',mark_price:I,index_price:I,underlying_price:I}}, positions=[]; let e=eq;
-  for (const [n,a] of Object.entries(pos)){ if (!a) continue;
-    if (n==='BTC-PERPETUAL'){ tickers[n]={instrument_name:n, mark_price:mk.perp.mark_price, index_price:I}; positions.push({instrument_name:n,amount:a}); continue }
-    const o=mk.opt.get(n); if (!o) continue; const p=n.split('-'), T=Math.max((expTs(p[1])-mk.t)/31536e6, 1e-5);
-    const dp = dv ? wiBS(o.underlying_price,+p[2],T,(o.mark_iv+dv)/100,p[3]) - wiBS(o.underlying_price,+p[2],T,o.mark_iv/100,p[3]) : 0;
-    e += a*dp; tickers[n]={instrument_name:n, mark_price:Math.max(0,o.mark_price+dp), index_price:I, mark_iv:o.mark_iv+dv, underlying_price:o.underlying_price};
-    positions.push({instrument_name:n,amount:a}) }
-  return {eq:e, tickers, positions:[{instrument_name:'BTC',amount:e}, ...positions]};
-}
-async function wiPost(path, body){
-  for (let i=0;;i++){ const r=await fetch(PB+path,{method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)});
-    if (r.status===429 && i<3){ await new Promise(z=>setTimeout(z,1100)); continue }
-    if (!r.ok) throw new Error('Position Builder API '+r.status); return r.json() }
-}
 async function wiCalc(){
   const b=wiBook(); if (!b) return; clearTimeout(WI.timer); if (WI.busy){ WI.again=true; return } WI.busy=true; WI.again=false; wiRender();
   try {
-    const mk=WI.mk=await wiMarket(), pos=WI.sim||b.pos, base={calculationTimestamp:Date.now(), simulatedMarginType:'s:pm'};
-    const res={grid:{}, elp:{}, eq:{}, miss:Object.keys(pos).filter(n=>n!=='BTC-PERPETUAL' && !mk.opt.has(n))};
-    for (const dv of WI_DV){ const s=wiState(mk,b.eq,pos,dv); res.eq[dv]=s.eq;
-      if (s.eq<=0){ res.grid[dv]=WI_SH.map(()=>9.9999); res.elp[dv]=[0]; continue }
-      res.grid[dv]=(await wiPost('calculate_chart',{...base, tickers:s.tickers, positions:s.positions, chartLineType:'mmRatio', indexShifts:WI_SH})).values;
-      if (dv===0 || dv===WI.dv) res.elp[dv]=await wiPost('calculate_elp',{...base, tickers:s.tickers, positions:s.positions}) }
+    const mk=WI.mk=await wiMarket(), pos=WI.sim||b.pos;
+    const res={grid:{}, elp:{}, miss:Object.keys(pos).filter(n=>n!=='BTC-PERPETUAL' && !mk.opt.has(n))};
+    for (const dv of WI_DV){ res.grid[dv]=WI_SH.map(sh=>wiPM(mk,b.eq,pos,dv,sh).ratio);
+      if (dv===0 || dv===WI.dv) res.elp[dv]=wiElp(mk,b.eq,pos,dv) }
     WI.res=res; WI.err=null; if (!WI.sim) WI.base=res; WI.busy=false; if (WI.again) return wiCalc(); wiRender(); wiDraw();
   } catch(e){ WI.busy=false; WI.err='Napaka: '+(e.message||e); if (WI.again) return wiCalc(); wiRender() }
 }
@@ -1861,7 +1882,7 @@ function wiRender(){
         return '<td class="'+wiCls(m)+'">'+wiMm(m)+'</td>' }).join('')+'</tr>').join('')+'</table>';
       if (r.miss.length) h+='<div class="wimsg">Ni več na Deribitu (poteklo?): '+r.miss.join(', ')+'</div>';
     }
-    h+='<div class="om">Deribit Position Builder API (S:PM). DVOL +30 = vsem opcijam +30 točk IV. Pri šoku API kaže višji MM kot zaslon PB.<br>Knjiga '+new Date(b.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · equity '+b.eq+' ₿'+(age>12?' · <b style="color:#ffb74d">preveri, ali še drži</b>':'')+'</div></div>';
+    h+='<div class="om">Formula iz Deribit Position Builderja (S:PM). DVOL +30 = vsem opcijam +30 točk IV, tako kot drsnik Volatility.<br>Knjiga '+new Date(b.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · equity '+b.eq+' ₿'+(age>12?' · <b style="color:#ffb74d">preveri, ali še drži</b>':'')+'</div></div>';
     h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][1])+'">'+wiMm(r.grid[0][1])+'</b> · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][1])+'">'+wiMm(r.grid[WI.dv][1])+'</b> · −30% <b class="'+wiCls(r.grid[0][4])+'">'+wiMm(r.grid[0][4])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+'</div>';
     for (const [title,f] of [['Perp',n=>n==='BTC-PERPETUAL'],['Puti',n=>n.endsWith('-P')],['Calli',n=>n.endsWith('-C')]]){
       const list=Object.keys(b.pos).filter(f).sort((x,y)=>(expTs(x.split('-')[1])||0)-(expTs(y.split('-')[1])||0) || +x.split('-')[2]- +y.split('-')[2]); if (!list.length) continue;
