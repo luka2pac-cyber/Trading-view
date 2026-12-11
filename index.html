@@ -179,13 +179,40 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #wiPanel .wikv{display:flex;justify-content:space-between;gap:8px;font-size:12px}#wiPanel .wikv span{color:#9598a1}#wiPanel .wikv b{text-align:right;font-weight:600}
 #wiPanel .wiadd button.pri{width:100%;margin:8px 0 2px;padding:7px}
 #wiPanel em{font-style:normal;font-size:10px;background:#2962ff;color:#fff;border-radius:3px;padding:0 4px}
+#wiPanel.cs{width:520px}
+#wiPanel .wiviews button{font-weight:600}
+#wiPanel .cslight{display:flex;gap:14px;align-items:center;border:1px solid;border-radius:10px;padding:10px 14px}
+#wiPanel .cslight b{font-size:20px}
+#wiPanel .cslight.g{background:#0d2b23;border-color:#1b6b52}#wiPanel .cslight.y{background:#3a2f0c;border-color:#8a701a}#wiPanel .cslight.r{background:#4a141a;border-color:#b3303e}
+#wiPanel .lamp{display:flex;gap:6px;background:#0b0e14;border-radius:20px;padding:6px 8px}
+#wiPanel .lamp i{width:16px;height:16px;border-radius:50%;opacity:.18}
+#wiPanel .lamp i.on{opacity:1;box-shadow:0 0 9px currentColor}
+#wiPanel .lamp i.g{background:#26d0a8;color:#26d0a8}#wiPanel .lamp i.y{background:#f5c02a;color:#f5c02a}#wiPanel .lamp i.r{background:#f23645;color:#f23645}
+#wiPanel .csd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#wiPanel .csd.g{background:#26d0a8}#wiPanel .csd.y{background:#f5c02a}#wiPanel .csd.r{background:#f23645}
+#wiPanel .cschips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:12px}
+#wiPanel .cschips span{background:#1e222d;border-radius:12px;padding:3px 10px}
+#wiPanel .csnote{color:#ffb74d;font-size:12px;margin:4px 0}
+#wiPanel .cstabs{display:flex;gap:2px;overflow-x:auto;margin-top:4px}
+#wiPanel .cstabs button{white-space:nowrap;padding:5px 10px}
+#wiPanel #csRes{width:56px;background:#0b0e14;color:#d1d4dc;border:1px solid #444;border-radius:4px;padding:2px 4px;margin:4px 2px}
+#wiPanel .cst{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px}
+#wiPanel .cst th{color:#9598a1;font-weight:400;font-size:11px;text-align:right;padding:3px 4px;border-bottom:1px solid #2a2e39}
+#wiPanel .cst td{text-align:right;padding:5px 4px;border-bottom:1px solid #1e222d}
+#wiPanel .cst th:first-child,#wiPanel .cst td:first-child{text-align:left}
+#wiPanel .cst tr[data-row]{cursor:pointer}#wiPanel .cst tr[data-row]:hover,#wiPanel .cst tr.open{background:#1e222d}
+#wiPanel .cst tr.r[data-row] td{color:#787b86}
+#wiPanel .cst tr.det td{text-align:left;padding:0}
+#wiPanel .csdet{background:#0f1219;border:1px solid #2a2e39;border-radius:8px;padding:8px 10px;margin:4px 0}
+#wiPanel .csw{font-size:12px;margin-bottom:2px}
+#wiPanel .csdet button.pri{width:100%;margin:8px 0 0;padding:7px}
 #wiPanel .wisec{color:#9598a1;font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin:8px 0 2px;border-bottom:1px solid #2a2e39}
 #wiPanel .wip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0}
 #wiPanel .wip label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;white-space:nowrap}
 #wiPanel .wip input[type=checkbox]{width:17px;height:17px}
 #wiPanel .wip.ch span{color:#ffb74d}
 #wiPanel .wip input[type=number]{width:70px;background:#0b0e14;color:#d1d4dc;border:1px solid #444;border-radius:4px;padding:3px 5px}
-@media(max-width:900px){#wiPanel,#wiPanel.edit{left:4px;right:4px;width:auto;max-width:none;top:50px;bottom:64px;max-height:none;padding:10px}
+@media(max-width:900px){#wiPanel,#wiPanel.edit,#wiPanel.cs{left:4px;right:4px;width:auto;max-width:none;top:50px;bottom:64px;max-height:none;padding:10px}
 #wiPanel .wib{grid-template-columns:1fr}#wiPanel .wil{padding:0}#wiPanel .wit .v{font-size:17px}#wiPanel .wigr b{font-size:12px}#wiPanel .wil{max-height:none;overflow:visible;border-left:0;padding-left:0}#wiPanel .wisum{top:-10px;padding-top:6px}#wiPanel .wimini{display:block;margin-bottom:4px}}
 @media(max-width:900px){#optCard{top:6px;right:62px;font-size:11px;max-width:calc(100% - 70px);padding:6px 8px}}
 @media(max-width:390px){#chg{display:none}#symBtn{font-size:19px!important}}
@@ -1940,12 +1967,14 @@ function wiTop(r, base){
 }
 function wiRender(){
   const p=$('#wiPanel'); if (!p) return; const b=wiBook(), st=p.scrollTop, sl=(p.querySelector('.wil')||{}).scrollTop||0;
-  let h='<div class="wih"><b>Kaj če · MM</b><span class="wist">'+(WI.busy?'računam …':'')+'</span><span><button id="wiEdit">Knjiga</button><button id="wiX">✕</button></span></div>';
+  let h='<div class="wih"><span class="wiviews"><button data-view="wi" class="'+(WI.view!=='cs'?'on':'')+'">Kaj če · MM</button><button data-view="cs" class="'+(WI.view==='cs'?'on':'')+'">🚦 Calli za prodajo</button></span><span class="wist">'+(WI.busy?'računam …':'')+'</span><span><button id="wiEdit">Knjiga</button><button id="wiX">✕</button></span></div>';
+  p.classList.toggle('cs', WI.view==='cs' && !!b && !p.dataset.edit);
   p.classList.toggle('edit', !b || !!p.dataset.edit);
   if (!b || p.dataset.edit){
     h+='<div class="om">Prilepi knjigo (ostane samo v tem brskalniku). Prva vrstica je equity v BTC, nato instrument in količina (perp v USD, minus = short).</div>'+
       '<textarea id="wiTa" rows="16" placeholder="EQUITY 0.5&#10;BTC-PERPETUAL 10000&#10;BTC-25JUN27-40000-P -1">'+wiText(b)+'</textarea>'+
       '<div><button id="wiSave" class="pri">Shrani</button>'+(POS.list.length?' <button id="wiDrb">Preberi pozicije iz Deribita</button>':'')+'</div>';
+  } else if (WI.view==='cs'){ h+=csHtml();
   } else {
     const pos=WI.sim||b.pos, r=WI.res, c=wiCost(), age=(Date.now()-b.t)/36e5;
     h+='<div class="wib"><div class="wir'+(WI.busy?' old':'')+'">';
@@ -1967,6 +1996,8 @@ function wiRender(){
   p.innerHTML=h; p.scrollTop=st; { const l=p.querySelector('.wil'); if (l) l.scrollTop=sl }
   const q=s=>p.querySelector(s), on=(s,f)=>{ const e=q(s); if (e) e.onclick=f };
   on('#wiX', ()=>p.remove());
+  p.querySelectorAll('[data-view]').forEach(e=>e.onclick=()=>{ WI.view=e.dataset.view; p.dataset.edit=''; p.scrollTop=0; wiRender(); if (WI.view==='cs') csLoad() });
+  if (WI.view==='cs') csBind(p);
   on('#wiEdit', ()=>{ p.dataset.edit=p.dataset.edit?'':'1'; wiRender() });
   const save = nb => { LS.set('wiBook',nb); p.dataset.edit=''; WI.sim=null; WI.res=WI.base=null; wiRender(); wiCalc() };
   on('#wiSave', ()=>{ const nb=wiParse(q('#wiTa').value); if (!nb){ toast('Manjka EQUITY ali pozicije'); return } save(nb) });
@@ -1983,6 +2014,168 @@ function wiRender(){
   p.querySelectorAll('input[data-n]').forEach(e=>e.onchange=()=>set(e.dataset.n, e.checked ? b.pos[e.dataset.n]||0 : 0));
   p.querySelectorAll('input[data-q]').forEach(e=>e.onchange=()=>set(e.dataset.q, parseFloat(e.value)||0));
 }
+// ---------- Calli za prodajo: Lukova pravila (tedenski 2/3 DTE, vikend, do 21 DTE, 30+ DTE) ----------
+const CS={tab:null, exp:{}, open:null, d:null, rows:null, t:0, gr:new Map()};
+const CS_TABS=[['w','2–3 DTE'],['v','Vikend'],['m','Do 21 DTE'],['l','30+ DTE']];
+async function csData(){
+  const now=Date.now(), [mk, day, dvh] = await Promise.all([wiMarket(),
+    rpc('public/get_tradingview_chart_data',{instrument_name:'BTC-PERPETUAL', start_timestamp:Date.UTC(2021,0,1), end_timestamp:now, resolution:'1D'}),
+    rpc('public/get_volatility_index_data',{currency:'BTC', start_timestamp:now-30*36e5, end_timestamp:now, resolution:'3600'})]);
+  const c=day.close.slice(), h=day.high, I=mk.I; c[c.length-1]=I;
+  const sma=back=>{ const e=c.length-back, a=c.slice(e-200,e); return a.length===200 ? a.reduce((x,y)=>x+y,0)/200 : null };
+  const s=sma(0), s30=sma(30), hi=Math.max(...h.slice(-30), I), off=1-I/hi;
+  const dv=dvh.data, last=dv.at(-1)[4], prev=(dv.find(x=>x[0]>=dv.at(-1)[0]-24*36e5)||dv[0])[4];
+  const dp=mk.perp.stats?.price_change ?? 0, ddv=last-prev;
+  const timing = ddv>0 && dp>-1 ? 'g' : (ddv<=0 && dp<0 ? 'r' : 'y');
+  let regime, need=null;
+  if (s==null || s30==null) regime='premalo podatkov za SMA200';
+  else if (I>=s) regime='nad SMA200';
+  else if (off<.10){ regime='mirno pod SMA200'; need=3 }
+  else if (s<s30 && off>.15){ regime='BEAR'; need=1.75 }
+  else if (s>=s30){ regime='bull korekcija'; need=2.25 }
+  else { regime='pod padajočim SMA200, 10–15 % pod vrhom (pravilo tega ne pokrije, vzamem 2,25σ)'; need=2.25 }
+  CS.d={mk:{...mk, dvol:last}, dvol:last, ddv, dp, timing, regime, need, sma:s, off, ath:Math.max(...h)}; CS.t=now;
+}
+const csDays = ex => { const a=new Date(), b=new Date(expTs(ex)); return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5) };
+const csTargetD = d => d<7?.40 : d<=20?.25 : d<30?.25+(d-20)*.005 : d<=120?.30 : d<180?.30+(d-120)*.05/60 : .35;
+// sprožilec za roll: cena, pri kateri delta doseže cilj; IV po "sticky moneyness" iz iste zapadlosti
+function csTrigger(mk, K, ex, T){
+  const list=[...mk.opt.values()].filter(o=>{ const p=o.instrument_name.split('-'); return p[1]===ex && p[3]==='C' }).map(o=>[+o.instrument_name.split('-')[2], o.mark_iv/100]);
+  const iv=k=>list.reduce((a,b)=>Math.abs(b[0]-k)<Math.abs(a[0]-k)?b:a)[1], target=csTargetD(T*365);
+  const dl=S=>{ const v=wiOpt(S,K,0,iv(K*mk.I/S),T,true); return v[0]+v[1] };
+  let lo=mk.I, hi=K*1.4; if (dl(lo)>=target) return mk.I; if (dl(hi)<target) return null;
+  for (let i=0;i<40;i++){ const m=(lo+hi)/2; if (dl(m)>=target) hi=m; else lo=m } return hi;
+}
+// oceni vse calle ene strategije
+function csScan(tab){
+  const d=CS.d, mk=d.mk, b=wiBook(), I=mk.I, base=WI.sim||b.pos, dvol=d.dvol, resDv=LS.get('csResDv',60);
+  const calls=[...mk.opt.values()].map(o=>({o, p:o.instrument_name.split('-')})).filter(x=>x.p[3]==='C' && expTs(x.p[1])>mk.t);
+  const dow=new Date().getDay();
+  const inTab=x=>{ const n=csDays(x.p[1]); return tab==='w' ? n===2||n===3 : tab==='v' ? [0,6].includes(new Date(expTs(x.p[1])).getUTCDay()) && n>=1 && n<=3 : tab==='m' ? n>=5 && n<=24 : n>=28 };
+  const exps=[...new Set(calls.filter(inTab).map(x=>x.p[1]))].sort((a,b)=>expTs(a)-expTs(b));
+  if (!exps.includes(CS.exp[tab])) CS.exp[tab]= tab==='m' ? (exps.find(e=>csDays(e)>=10)||exps[0]) : tab==='v' ? (exps.find(e=>new Date(expTs(e)).getUTCDay()===0)||exps[0]) : exps[0];
+  const ex=CS.exp[tab]; if (!ex) return {exps, ex:null, rows:[]};
+  const n=csDays(ex), T=Math.max((expTs(ex)-mk.t)/31536e6,1e-6), list=calls.filter(x=>x.p[1]===ex);
+  const atm=list.reduce((a,x)=>Math.abs(+x.p[2]-I)<Math.abs(+a.p[2]-I)?x:a, list[0]).o.mark_iv/100;
+  const mmNow=wiPM(mk,b.eq,base,0,0).ratio;
+  const sunOpen=Object.entries(b.pos).find(([k,a])=>a<0 && k.endsWith('-C') && new Date(expTs(k.split('-')[1])).getUTCDay()===0);
+  const rows=[];
+  for (const {o,p} of list){ const K=+p[2]; if (K<=I) continue;
+    const r=Math.min(Math.log(o.underlying_price/I)/T,100), v=wiOpt(I,K,r,o.mark_iv/100,T,true), delta=v[0]+v[1];
+    if (delta>.22 || !(o.mark_price>=.0001) || delta<.003) continue;
+    const mark=o.mark_price, bid=o.bid_price||0, roi=mark/Math.max(n,1)*1000, pos={...base, [o.instrument_name]:(base[o.instrument_name]||0)-1};
+    const after=wiPM(mk,b.eq,pos,0,0).ratio;
+    const why=[]; let st=0; const add=(lvl,t)=>{ why.push([lvl,t]); st=Math.max(st,lvl) }, ok=(c,t,f)=>add(c?0:(f??2), t);
+    ok(after<.45, 'MM po prodaji '+wiMm(after)+' (meja 45 %)');
+    if ((b.pos[o.instrument_name]||0)<0) add(2,'ta strike in zapadlost že imaš v knjigi');
+    let sig=null, tag='', col=null;
+    if (tab==='w'){
+      const safe=I*(1+(n+1)*dvol/2000), safest=I*(1+(n+1)*resDv/2000), lo=Math.min(safe,safest), hi=Math.max(safe,safest);
+      if (dvol>resDv) add(K>=hi?0:K>=lo?1:2, 'safety chart: '+kfmt(lo)+' – '+kfmt(hi)+(K>=hi?' (nad obema)':K>=lo?' (vmes, DVOL nad res-DVOL: presodi sam)':' (pod obema)'));
+      else { const L=n===2?safest:safe; ok(K>=L, (n===2?'safest ':'safe ')+kfmt(L)) }
+      ok(mark>=.0006, 'premija na mark '+mark.toFixed(4)+' (min 0,0006)');
+      ok(roi>=(n===2?.30:.20), 'ROI '+roi.toFixed(2)+' %/dan (min '+(n===2?'0,30':'0,20')+')');
+      sig=(K/I-1)/(dvol/100*Math.sqrt(T)); tag=sig.toFixed(1)+'σ';
+    } else if (tab==='v'){
+      const hours=(expTs(ex)-mk.t)/36e5; sig=Math.round((K/I-1)/(dvol/100*Math.sqrt(hours/8760))*10)/10; tag=sig.toFixed(1)+'σ';
+      ok(dow===4||dow===5, 'vstop samo v četrtek ali petek');
+      ok(sig>=1.25, 'razdalja '+sig.toFixed(1)+'σ (min 1,25σ)');
+      const min=sig>=1.5?.0006:(dow===5?.0008:.0010); ok(bid>=min, 'bid '+bid.toFixed(4)+' (min '+min.toFixed(4)+')');
+      if (sunOpen) add(2,'vikend pozicija že odprta ('+wiName(sunOpen[0])+')');
+    } else if (tab==='m'){
+      sig=(K/I-1)/(dvol/100*Math.sqrt(T)); tag=sig.toFixed(2)+'σ';
+      if (d.need){ ok(sig>=d.need, d.regime+': strike ≥ '+d.need+'σ, ta je '+sig.toFixed(2)+'σ');
+        if (d.regime==='BEAR'){ const min=n<=14 ? (sig>=2?.0002:.0012) : (sig>=2?.0008:.0022); ok(mark>=min, 'premija '+mark.toFixed(4)+' ≥ 2× zgodovinski strošek ('+min.toFixed(4)+')') }
+        else add(1,'za ta režim ni tabele zgodovinskega stroška') }
+      else add(delta<=.10?1:2, d.regime+': σ pravila ni, smernica Δ ≤ 0,10');
+      why.push([-1,'strike ne sme ležati točno na tvojem resistanceu – preveri na grafu']);
+    } else {
+      sig=(K/I-1)/(atm*Math.sqrt(T));
+      col = delta<=.03&&sig>=2.2 ? 0 : delta<=.05&&sig>=1.7 ? 1 : delta<=.07&&sig>=1.35 ? 2 : 3; tag=['🟢','🟡','🟠','🔴'][col];
+      const name=['zelena','rumena','oranžna','rdeča'][col]+' ('+sig.toFixed(2)+'σ, Δ '+delta.toFixed(3)+')';
+      if (col===3) add(2,'ladder '+name+': ne za nove prodaje');
+      else if (col===2) add(dvol>=38?1:2,'ladder '+name+': samo DVOL ≥ 38, če ni zelene/rumene, 1 na zapadlost');
+      else add(col,'ladder '+name);
+      ok(roi>=.05, 'ROI '+roi.toFixed(3)+' %/dan (min 0,05)');
+      if (dvol<38 && n>90) add(2,'DVOL < 38: nad 90 DTE ne prodajaj');
+      if (n>=140) ok(K>d.ath, 'dolga zapadlost: strike nad ATH '+kfmt(d.ath));
+    }
+    const near=Object.entries(b.pos).filter(([k,a])=>a<0 && k.endsWith('-C') && k.split('-')[1]===ex && Math.abs(+k.split('-')[2]/K-1)<.05).length;
+    if (near) why.push([-1,'v isti zapadlosti že '+near+' short call znotraj ±5 %']);
+    rows.push({name:o.instrument_name, K, ex, n, T, col, tab, fwd:o.underlying_price, mark, bid, ask:o.ask_price||0, iv:o.mark_iv, r, delta, nd:v[1], roi, after, tag, st, why});
+  }
+  rows.sort((a,b)=>a.K-b.K);
+  if (tab==='l'){
+    const re=r=>r.st=Math.max(0,...r.why.map(w=>w[0]));
+    const green=rows.some(r=>r.col===0 && r.st===0);
+    if (!green) rows.filter(r=>r.col===1).forEach(r=>{ const w=r.why.find(x=>x[1].startsWith('ladder')); w[0]=0; w[1]+=' – v zeleni ni kandidata'; re(r) });
+    if (rows.some(r=>r.col<2 && r.st===0)) rows.filter(r=>r.col===2).forEach(r=>{ const w=r.why.find(x=>x[1].startsWith('ladder')); w[0]=2; w[1]+=' – kandidat v zeleni/rumeni obstaja'; re(r) });
+  }
+  return {exps, ex, rows, mmNow};
+}
+const csDot = c => '<i class="csd '+c+'"></i>';
+const csStress = pos => wiPM(CS.d.mk, wiBook().eq, pos, 50, -0.3).ratio;
+function csLight(res){
+  if (!res.rows.length) return {c:'r', t:'ni kandidatov'};
+  if (res.mmNow>=.45) return {c:'r', t:'MM '+wiMm(res.mmNow)+' – nič novega'};
+  const g=res.rows.filter(r=>r.st===0).length, y=res.rows.filter(r=>r.st===1).length;
+  if (!g && !y) return {c:'r', t:'noben strike ne prestane pravil'};
+  if (csStress(WI.sim||wiBook().pos)>=1) return {c:'y', t:'kandidati so, a stres −30 % / DVOL +50 = likvidacija'};
+  if (g && CS.d.timing==='g') return {c:'g', t:'pogoji izpolnjeni'};
+  return {c:'y', t:g ? 'kandidati so, timing ni idealen' : 'samo pogojni kandidati'};
+}
+function csDetail(r){
+  const mk=CS.d.mk, b=wiBook(), I=mk.I, base=WI.sim||b.pos, pos={...base,[r.name]:(base[r.name]||0)-1};
+  const t=CS.gr.get(r.name), g=t?.greeks, trig=csTrigger(mk,r.K,r.ex,r.T), fee=Math.min(.125*r.mark,.0003);
+  const m0=wiMet(mk,b.eq,base), m1=wiMet(mk,b.eq,pos), up=m=>{ const x=m.elp.find(v=>v>0); return m.elp[0]===0&&m.elp.length===1 ? 'zdaj' : x==null?'ni':kfmt(I*(1+x/100)) };
+  const row=(a,v)=>'<div class="wikv"><span>'+a+'</span><b>'+v+'</b></div>', money=x=>x.toFixed(4)+' ₿ ≈ '+usd(x*I);
+  return '<div class="csdet">'+r.why.map(w=>'<div class="csw">'+(w[0]<0?'ℹ️':['✅','⚠️','⛔'][w[0]])+' '+w[1]+'</div>').join('')+
+    row('Bid / mark / ask', r.bid.toFixed(4)+' / '+r.mark.toFixed(4)+' / '+r.ask.toFixed(4))+row('Bid v $ · spread', usd(r.bid*I)+' · '+((r.ask-r.bid)/r.mark*100).toFixed(0)+' % premije'+((r.ask-r.bid)>.1*r.mark?' → limit med mark in ask':''))+row('Neto po feeju (mark)', money(r.mark-fee))+
+    row('Break-even', '≈ '+usd(r.K/(1-r.mark)))+row('Max dobiček', money(r.mark))+row('Max izguba', 'neomejena (v $)')+
+    row('Short 1: Δ / Γ'+(g?'':' (izračun)'), g ? (-g.delta).toFixed(3)+' / '+(-g.gamma).toFixed(5) : (-r.delta).toFixed(3)+' / …')+
+    row('Short 1: Θ / vega', g ? usd(-g.theta)+' na dan / '+usd(-g.vega) : 'nalagam …')+
+    row('IV · od forwarda', r.iv.toFixed(1)+' % · +'+((r.K/r.fwd-1)*100).toFixed(1)+' %')+(t?row('OI · bid količina', fmt(t.open_interest,1)+' · '+fmt(t.best_bid_amount,1)):'')+
+    (r.tab==='v' ? row('Izhod (brez rolla)', 'odkup ob dotiku '+kfmt(r.K)) : row('Roll sprožilec (Δ '+csTargetD(r.n).toFixed(2)+')', trig ? '≈ '+kfmt(trig)+' (+'+((trig/I-1)*100).toFixed(0)+' %)' : '—'))+
+    row('MM: prej → potem', wiMm(m0.mm)+' → '+wiMm(m1.mm))+row('Stres −30 % / +50: prej → potem', wiMm(csStress(base))+' → '+wiMm(csStress(pos)))+row('DVOL rezerva', (m0.dvR??'>150')+' → '+(m1.dvR??'>150'))+row('Likvidacija gor', up(m0)+' → '+up(m1))+
+    '<div class="csw">Tveganja: gap čez strike, pin ob izteku, skok IV (MM). Pred oddajo preveri rdeči Calculate na Deribitu.</div>'+
+    '<button class="pri" data-sim="'+r.name+'">Simuliraj v Kaj če (−1)</button></div>';
+}
+function csHtml(){
+  if (!wiBook()) return '<div class="wimsg">Najprej shrani knjigo (gumb Knjiga).</div>';
+  if (!CS.d) return '<div class="om">'+(CS.err||'Nalagam verigo in podatke …')+'</div>';
+  const d=CS.d, all={}; for (const [k] of CS_TABS) all[k]=csScan(k);
+  const lights={}; for (const [k] of CS_TABS) lights[k]=csLight(all[k]);
+  if (!CS.tab) CS.tab=(CS_TABS.find(([k])=>lights[k].c==='g')||CS_TABS.find(([k])=>lights[k].c==='y')||CS_TABS[0])[0];
+  const res=all[CS.tab], L=lights[CS.tab], first=wiMet(d.mk, wiBook().eq, WI.sim||wiBook().pos), upx=first.elp.find(x=>x>0), upS=upx!=null?wiSig(d.mk,upx):null;
+  const age=(Date.now()-wiBook().t)/36e5;
+  let h='<div class="cslight '+L.c+'"><div class="lamp">'+['r','y','g'].map(c=>'<i class="'+c+(c===L.c?' on':'')+'"></i>').join('')+'</div><div><b>'+{g:'PRODAJA OK',y:'POČAKAJ / PRESODI',r:'NE PRODAJAJ'}[L.c]+'</b><div>'+CS_TABS.find(t=>t[0]===CS.tab)[1]+': '+L.t+'</div></div></div>';
+  const chip=(c,t)=>'<span>'+csDot(c)+t+'</span>';
+  h+='<div class="cschips">'+chip(d.timing,'Timing: cena 24h '+(d.dp>0?'+':'')+d.dp.toFixed(1)+' %, DVOL '+(d.ddv>0?'+':'')+d.ddv.toFixed(1))+
+    chip(res.mmNow<.45?'g':res.mmNow<.5?'y':'r','MM '+wiMm(res.mmNow))+chip(d.dvol>=38?'g':'y','DVOL '+d.dvol.toFixed(1))+
+    (x=>chip(x>=1?'r':x>=.5?'y':'g','Stres −30 % / DVOL +50: '+wiMm(x)))(csStress(WI.sim||wiBook().pos))+
+    chip(d.regime==='BEAR'?'y':'g','Režim: '+d.regime)+(upS!=null?chip(upS<.7?'r':upS<1.5?'y':'g','Likv. gor '+kfmt(d.mk.I*(1+upx/100))+' (+'+upx.toFixed(0)+' %)'):'')+'</div>';
+  if (upS!=null && upS<1.5) h+='<div class="csnote">⚠️ Model kaže likvidacijo navzgor blizu. To ni skladno s pravilom 7.12. (rast cene ni tveganje) – preveri v Deribit Position Builderju.</div>';
+  if (WI.sim) h+='<div class="csnote">Računam na tvoji simulaciji iz "Kaj če". <button id="csReset">Ponastavi</button></div>';
+  h+='<div class="cstabs">'+CS_TABS.map(([k,t])=>'<button data-tab="'+k+'" class="'+(k===CS.tab?'on':'')+'">'+csDot(lights[k].c)+t+'</button>').join('')+'</div>';
+  h+='<div class="cstabs">'+res.exps.map(e=>'<button data-ex="'+e+'" class="'+(e===res.ex?'on':'')+'">'+e.replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2')+' <small>'+csDays(e)+'d</small></button>').join('')+'</div>';
+  if (CS.tab==='w') h+='<div class="om">res-DVOL <input type="number" id="csRes" value="'+LS.get('csResDv',60)+'"> (kot celica K4 v sheetu)</div>';
+  if (!res.ex) h+='<div class="om">Na Deribitu zdaj ni zapadlosti v tem oknu.</div>';
+  else h+='<table class="cst"><tr><th>Strike</th><th>Premija $</th><th>ROI/dan</th><th>'+(CS.tab==='l'?'Ladder':'σ')+'</th><th>Δ</th><th>MM po</th><th></th></tr>'+
+    res.rows.map(r=>'<tr data-row="'+r.name+'" class="'+['g','y','r'][r.st]+(CS.open===r.name?' open':'')+'"><td><b>'+r.K.toLocaleString('en-US')+'</b></td><td>'+usd(r.mark*d.mk.I)+'</td><td>'+r.roi.toFixed(r.roi<.1?3:2)+'%</td><td>'+r.tag+'</td><td>'+r.delta.toFixed(2)+'</td><td>'+wiMm(r.after)+'</td><td>'+csDot(['g','y','r'][r.st])+'</td></tr>'+
+      (CS.open===r.name?'<tr class="det"><td colspan="7">'+csDetail(r)+'</td></tr>':'')).join('')+'</table>';
+  h+='<div class="om">Klik na vrstico = pogoji, Greeks in "Simuliraj". Premija in ROI po mark ceni (vikend pogoj po bidu). Knjiga '+new Date(wiBook().t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+(age>6?' · <b style="color:#ffb74d">preveri, ali še drži</b>':'')+'. Ne preverja: tvojih resistancov, odprtih orderjev, nedavnih odkupov, vikend meje izgube, polnosti pasov v sheetu. Barve ladderja računa sam (isti pragovi kot sheet).</div>';
+  return h;
+}
+function csBind(p){
+  p.querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>{ CS.tab=e.dataset.tab; CS.open=null; wiRender() });
+  p.querySelectorAll('[data-ex]').forEach(e=>e.onclick=()=>{ CS.exp[CS.tab]=e.dataset.ex; CS.open=null; wiRender() });
+  p.querySelectorAll('tr[data-row]').forEach(e=>e.onclick=async()=>{ const n=e.dataset.row; CS.open=CS.open===n?null:n; wiRender();
+    if (CS.open && !CS.gr.has(n)){ try { CS.gr.set(n, await rpc('public/ticker',{instrument_name:n})); wiRender() } catch(err){} } });
+  p.querySelectorAll('[data-sim]').forEach(e=>e.onclick=()=>{ const n=e.dataset.sim, b=wiBook(); WI.sim=WI.sim||{...b.pos}; WI.sim[n]=(WI.sim[n]||0)-1; WI.view='wi'; wiRender(); wiCalc(); toast('Dodano v simulacijo') });
+  const inp=p.querySelector('#csRes'); if (inp) inp.onchange=()=>{ LS.set('csResDv', parseFloat(inp.value)||60); wiRender() };
+  const rs=p.querySelector('#csReset'); if (rs) rs.onclick=()=>{ WI.sim=null; wiRender(); wiCalc() };
+}
+async function csLoad(force){ if (!force && CS.d && Date.now()-CS.t<60000) return; try { await csData(); CS.err=null; CS.gr.clear() } catch(e){ CS.err='Napaka: '+(e.message||e) } if (WI.view==='cs') wiRender() }
 function wiOpen(){ let p=$('#wiPanel'); if (p){ p.remove(); return }
   p=document.createElement('div'); p.id='wiPanel'; document.body.appendChild(p); wiRender(); if (wiBook()) wiCalc() }
 reg({ name:'likvLine', totalStep:2, needDefaultPointFigure:false,
