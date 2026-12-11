@@ -134,6 +134,23 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #optCard td{padding:0 8px 0 0;white-space:nowrap}
 #optCard tr.pexp td{color:#8a8a8a;font-size:11px;padding-bottom:3px;white-space:normal}
 #app.optmode #optBtn{background:#2962ff;color:#fff}
+#wiBtn{position:absolute;left:8px;bottom:190px;z-index:21;background:#2a2e39;color:#fff;border:1px solid #444;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}
+#wiPanel{position:fixed;left:56px;top:56px;bottom:40px;width:370px;z-index:60;overflow:auto;background:#131722;color:#d1d4dc;border:1px solid #2a2e39;border-radius:8px;padding:10px;font-size:12px;line-height:1.6;box-shadow:0 8px 30px #000a;font-variant-numeric:tabular-nums}
+#wiPanel .wih{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+#wiPanel button{background:#2a2e39;color:#d1d4dc;border:1px solid #444;border-radius:5px;padding:4px 10px;margin:2px;cursor:pointer}
+#wiPanel button.pri,#wiPanel button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+#wiPanel textarea{width:100%;box-sizing:border-box;background:#0b0e14;color:#d1d4dc;border:1px solid #444;border-radius:5px;font:12px monospace;padding:6px}
+#wiPanel .om{color:#9598a1;font-size:11px}
+#wiPanel .oh2{margin-top:8px;border-top:1px solid #2a2a2a;padding-top:6px}
+#wiPanel .wimsg{color:#ffb74d}
+#wiPanel .wig{width:100%;border-collapse:separate;border-spacing:2px;margin:4px 0}
+#wiPanel .wig th{font-weight:400;color:#9598a1;text-align:left;font-size:11px;white-space:nowrap}
+#wiPanel .wig td{text-align:center;border-radius:4px;padding:3px}
+#wiPanel .wig td.g{background:#0d3b2e}#wiPanel .wig td.y{background:#5c4a0e}#wiPanel .wig td.r{background:#8f1d28;font-weight:700}
+#wiPanel .wip{display:flex;align-items:center;gap:8px;padding:1px 0}
+#wiPanel .wip span{flex:1}#wiPanel .wip.ch span{color:#ffb74d}
+#wiPanel .wip input[type=number]{width:80px;background:#0b0e14;color:#d1d4dc;border:1px solid #444;border-radius:4px;padding:2px 4px}
+@media(max-width:900px){#wiPanel{left:4px;right:4px;width:auto;top:50px;bottom:64px}}
 @media(max-width:900px){#optCard{top:6px;right:62px;font-size:11px;max-width:calc(100% - 70px);padding:6px 8px}}
 @media(max-width:390px){#chg{display:none}#symBtn{font-size:19px!important}}
 @media(max-width:900px){#symBtn.long{font-size:17px!important;padding:6px 4px!important}}
@@ -491,7 +508,7 @@ const loader = {
       if (type==='init'){ if (!bars.length) setStatus('Ni podatkov za '+s.id,'bad'); else { headerPrice(); updateStatus() } }
       callback(out, {forward: !noMore && bars.length>0, backward:false});
       if (type==='init') setTimeout(()=>{ if (isUsSym(s) && (tf.k==='15m' || tf.k==='1h') && bars.some(b=>sessOf(b.timestamp))){ chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'}); chart.createIndicator({name:'EXTSES', paneId:'candle_pane'}, true) }
-        restoreDrawings(); extDraw(); holdDraw(); applyRange(); drawAlerts(); frSync(true); if (state.sym===OPT_SYM) optOn() }, 0);
+        restoreDrawings(); extDraw(); holdDraw(); applyRange(); drawAlerts(); frSync(true); rsiSync(); if (state.sym===OPT_SYM){ optOn(); wiBtn(true) } }, 0);
     } catch(e){ setStatus('Napaka: '+(e.message||e)+' ('+s.id+')','bad'); callback([], false) }
   },
   subscribeBar: ({callback}) => {
@@ -915,6 +932,7 @@ function curOf(s){
 }
 function load(){
   if (OPT.on && state.sym!==OPT_SYM) optOff();
+  if (state.sym!==OPT_SYM) wiBtn(false);
   const s = symOf(state.sym);
   let tf = tfOf(state.tf);
   if (!allowedTf(s, tf)){ state.tf = s.dvol ? '1h' : 'D'; tf = tfOf(state.tf) }
@@ -1740,6 +1758,114 @@ function posDialog(){
     toast('✅ Povezano – pozicij: '+(POS.list.length+POS.fut.length)); closeModal(); if (OPT.on){ optDraw(); posDraw(); optFit() } };
   const o=$('#dkOut'); if (o) o.onclick=e=>{ e.preventDefault(); LS.set('drbKey',null); POS.list=[]; POS.fut=[]; chart.removeOverlay({groupId:'pos'}); closeModal(); if (OPT.on) optDraw(); else optCardRefresh(); toast('Ključ izbrisan') };
 }
+
+/* ---------- BTC-PERP: brez RSI + "Kaj če" (MM in likvidacija iz Deribit Position Builder API) ---------- */
+const RSI_OFF=['RSI','RSIMFI'];
+function rsiSync(){ for (const o of state.inds){ if (!RSI_OFF.includes(o.name)) continue; const has=chart.getIndicators({name:o.name}).length>0;
+  if (state.sym===OPT_SYM){ if (has) rmInd(o.name) } else if (!has) addInd(o) } }
+const PB='https://panorama-server.drb-projects.com/api/';
+const WI={dv:LS.get('wiDv',30), sim:null, mk:null, res:null, busy:false, lines:[]};
+const WI_DV=[0,15,30,60], WI_SH=[0.1,0,-0.1,-0.2,-0.3,-0.4];
+const wiBook = () => LS.get('wiBook', null); // samo v tem brskalniku
+function wiParse(txt){ const pos={}; let eq=null; for (const l of txt.split('\n')){ const p=l.trim().split(/\s+/); if (p.length<2) continue; const n=p[0].toUpperCase(), v=parseFloat(p[1].replace(',','.')); if (!isFinite(v)) continue;
+  if (n==='EQUITY') eq=v; else if (/^BTC-(PERPETUAL|\d{1,2}[A-Z]{3}\d{2}-\d+-[CP])$/.test(n) && v) pos[n]=v } return eq>0 && Object.keys(pos).length ? {eq,pos,t:Date.now()} : null }
+const wiText = b => b ? 'EQUITY '+b.eq+'\n'+Object.entries(b.pos).map(([n,a])=>n+' '+a).join('\n') : '';
+function wiN(x){ const t=1/(1+.2316419*Math.abs(x)), d=.3989423*Math.exp(-x*x/2), p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return x>0?1-p:p }
+function wiBS(F,K,T,v,cp){ const d1=(Math.log(F/K)+v*v*T/2)/(v*Math.sqrt(T)), d2=d1-v*Math.sqrt(T), c=F*wiN(d1)-K*wiN(d2); return (cp==='C'?c:c-F+K)/F }
+async function wiMarket(){
+  const [book, perp] = await Promise.all([rpc('public/get_book_summary_by_currency',{currency:'BTC', kind:'option'}), rpc('public/ticker',{instrument_name:'BTC-PERPETUAL'})]);
+  return {I:perp.index_price, perp, opt:new Map(book.map(o=>[o.instrument_name,o])), t:Date.now()};
+}
+// stanje po DVOL šoku: vsem opcijam prištej dv točk IV; equity = zdajšnji + sprememba vrednosti obdržanih opcij
+function wiState(mk, eq, pos, dv){
+  const I=mk.I, tickers={BTC:{instrument_name:'BTC',mark_price:I,index_price:I,underlying_price:I}}, positions=[]; let e=eq;
+  for (const [n,a] of Object.entries(pos)){ if (!a) continue;
+    if (n==='BTC-PERPETUAL'){ tickers[n]={instrument_name:n, mark_price:mk.perp.mark_price, index_price:I}; positions.push({instrument_name:n,amount:a}); continue }
+    const o=mk.opt.get(n); if (!o) continue; const p=n.split('-'), T=Math.max((expTs(p[1])-mk.t)/31536e6, 1e-5);
+    const dp = dv ? wiBS(o.underlying_price,+p[2],T,(o.mark_iv+dv)/100,p[3]) - wiBS(o.underlying_price,+p[2],T,o.mark_iv/100,p[3]) : 0;
+    e += a*dp; tickers[n]={instrument_name:n, mark_price:Math.max(0,o.mark_price+dp), index_price:I, mark_iv:o.mark_iv+dv, underlying_price:o.underlying_price};
+    positions.push({instrument_name:n,amount:a}) }
+  return {eq:e, tickers, positions:[{instrument_name:'BTC',amount:e}, ...positions]};
+}
+async function wiPost(path, body){
+  for (let i=0;;i++){ const r=await fetch(PB+path,{method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)});
+    if (r.status===429 && i<3){ await new Promise(z=>setTimeout(z,1100)); continue }
+    if (!r.ok) throw new Error('Position Builder API '+r.status); return r.json() }
+}
+async function wiCalc(){
+  const b=wiBook(); if (!b || WI.busy) return; WI.busy=true; wiRender('Računam …');
+  try {
+    const mk=WI.mk=await wiMarket(), pos=WI.sim||b.pos, base={calculationTimestamp:Date.now(), simulatedMarginType:'s:pm'};
+    const res={grid:{}, elp:{}, eq:{}, miss:Object.keys(pos).filter(n=>n!=='BTC-PERPETUAL' && !mk.opt.has(n))};
+    for (const dv of WI_DV){ const s=wiState(mk,b.eq,pos,dv); res.eq[dv]=s.eq;
+      if (s.eq<=0){ res.grid[dv]=WI_SH.map(()=>9.9999); res.elp[dv]=[0]; continue }
+      res.grid[dv]=(await wiPost('calculate_chart',{...base, tickers:s.tickers, positions:s.positions, chartLineType:'mmRatio', indexShifts:WI_SH})).values;
+      if (dv===0 || dv===WI.dv) res.elp[dv]=await wiPost('calculate_elp',{...base, tickers:s.tickers, positions:s.positions}) }
+    WI.res=res; WI.busy=false; wiRender(); wiDraw();
+  } catch(e){ WI.busy=false; wiRender('Napaka: '+(e.message||e)) }
+}
+// strošek posega: odkup kratkih po asku, prodaja dolgih po bidu (perp nima premije)
+function wiCost(){ const b=wiBook(); if (!b || !WI.sim || !WI.mk) return null; let c=0, ch=false, na=false;
+  for (const [n,a] of Object.entries(b.pos)){ const d=(WI.sim[n]??a)-a; if (Math.abs(d)<1e-9) continue; ch=true; if (n==='BTC-PERPETUAL') continue;
+    const o=WI.mk.opt.get(n), p=o && (d>0 ? o.ask_price : o.bid_price); if (p==null){ na=true; continue } c+=d*p }
+  return ch ? {c, na} : null }
+function wiElpTxt(v){ if (!v) return '—'; if (v.length===1 && v[0]===0) return '<b style="color:#f23645">ŽE ZDAJ</b>'; if (!v.length) return 'ni';
+  return v.map(x=>kfmt(WI.mk.I*(1+x/100))+' ('+(x>0?'+':'')+x.toFixed(0)+'%)').join(' · ') }
+function wiRender(msg){
+  const p=$('#wiPanel'); if (!p) return; const b=wiBook(), st=p.scrollTop;
+  let h='<div class="wih"><b>Kaj če · MM</b><span><button id="wiEdit">Knjiga</button><button id="wiX">✕</button></span></div>';
+  if (!b || p.dataset.edit){
+    h+='<div class="om">Prilepi knjigo (ostane samo v tem brskalniku). Prva vrstica je equity v BTC, nato instrument in količina (perp v USD, minus = short).</div>'+
+      '<textarea id="wiTa" rows="14" placeholder="EQUITY 0.5&#10;BTC-PERPETUAL 10000&#10;BTC-25JUN27-40000-P -1">'+wiText(b)+'</textarea>'+
+      '<div><button id="wiSave" class="pri">Shrani</button>'+(POS.list.length?' <button id="wiDrb">Preberi pozicije iz Deribita</button>':'')+'</div>';
+  } else {
+    const pos=WI.sim||b.pos, r=WI.res, c=wiCost(), age=(Date.now()-b.t)/36e5;
+    h+='<div class="om">Knjiga shranjena '+new Date(b.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · equity '+b.eq+' ₿'+(age>12?' · <b style="color:#ffb74d">preveri, ali še drži</b>':'')+'</div>';
+    if (msg) h+='<div class="wimsg">'+msg+'</div>';
+    if (r){
+      h+='<div>Likvidacija zdaj: <b>'+wiElpTxt(r.elp[0])+'</b></div>';
+      if (WI.dv) h+='<div>Pri DVOL +'+WI.dv+': <b>'+wiElpTxt(r.elp[WI.dv])+'</b></div>';
+      h+='<div class="wiseg">Črte na grafu za DVOL '+[15,30,60].map(v=>'<button data-dv="'+v+'" class="'+(v===WI.dv?'on':'')+'">+'+v+'</button>').join('')+'</div>';
+      h+='<table class="wig"><tr><th>MM %</th>'+WI_DV.map(v=>'<th>DVOL +'+v+'</th>').join('')+'</tr>'+WI_SH.map((s,i)=>'<tr><th>'+(s>0?'+':'')+Math.round(s*100)+'% · '+kfmt(WI.mk.I*(1+s))+'</th>'+WI_DV.map(v=>{ const m=r.grid[v][i];
+        return '<td class="'+(m>=1?'r':m>=0.6?'y':'g')+'">'+(m>=1?'LIKV':Math.round(m*100))+'</td>' }).join('')+'</tr>').join('')+'</table>';
+      if (r.miss.length) h+='<div style="color:#ffb74d">Ni več na Deribitu (poteklo?): '+r.miss.join(', ')+'</div>';
+    }
+    h+='<div class="oh2"><b>Poskusi</b> <span class="om">(odkljukaj ali spremeni količino, nič se ne trguje)</span></div>';
+    h+=Object.entries(b.pos).map(([n,a])=>{ const q=pos[n]??a; return '<label class="wip'+(q!==a?' ch':'')+'"><input type="checkbox" data-n="'+n+'"'+(q?' checked':'')+'><span>'+n.replace('BTC-','')+'</span><input type="number" step="'+(n==='BTC-PERPETUAL'?1000:0.1)+'" data-q="'+n+'" value="'+q+'"></label>' }).join('');
+    if (c) h+='<div>Strošek posega: <b>'+(c.c>=0?'':'+')+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <span class="om">brez feeja</span></div>';
+    h+='<div><button id="wiGo" class="pri">Izračunaj</button> <button id="wiReset">Ponastavi</button></div>';
+    h+='<div class="om">Deribit Position Builder API (S:PM). DVOL +30 = vsem opcijam +30 točk IV. Brez DVOL šoka se ujema s PB; pri šoku API pokaže višji (strožji) MM kot zaslon PB.</div>';
+  }
+  p.innerHTML=h; p.scrollTop=st;
+  const q=s=>p.querySelector(s), on=(s,f)=>{ const e=q(s); if (e) e.onclick=f };
+  on('#wiX', ()=>p.remove());
+  on('#wiEdit', ()=>{ p.dataset.edit=p.dataset.edit?'':'1'; wiRender() });
+  const save = nb => { LS.set('wiBook',nb); p.dataset.edit=''; WI.sim=null; WI.res=null; wiRender(); wiCalc() };
+  on('#wiSave', ()=>{ const nb=wiParse(q('#wiTa').value); if (!nb){ toast('Manjka EQUITY ali pozicije'); return } save(nb) });
+  on('#wiDrb', ()=>{ const pos={}; for (const x of [...POS.fut.filter(x=>!x.lin), ...POS.list.filter(x=>!x.lin)]) pos[x.instrument_name]=x.size;
+    const eq=parseFloat((q('#wiTa').value.match(/EQUITY\s+([\d.,]+)/i)||[])[1]?.replace(',','.')); if (!(eq>0)){ toast('Najprej vpiši vrstico EQUITY'); return } save({eq,pos,t:Date.now()}) });
+  on('#wiGo', ()=>wiCalc());
+  on('#wiReset', ()=>{ WI.sim=null; wiCalc() });
+  p.querySelectorAll('[data-dv]').forEach(e=>e.onclick=()=>{ WI.dv=+e.dataset.dv; LS.set('wiDv',WI.dv); wiCalc() });
+  const set=(n,v)=>{ WI.sim=WI.sim||{...b.pos}; WI.sim[n]=v; WI.res=null; wiRender() };
+  p.querySelectorAll('input[data-n]').forEach(e=>e.onchange=()=>set(e.dataset.n, e.checked ? b.pos[e.dataset.n] : 0));
+  p.querySelectorAll('input[data-q]').forEach(e=>e.onchange=()=>set(e.dataset.q, parseFloat(e.value)||0));
+}
+function wiOpen(){ let p=$('#wiPanel'); if (p){ p.remove(); return }
+  p=document.createElement('div'); p.id='wiPanel'; document.body.appendChild(p); wiRender(); if (wiBook()) wiCalc() }
+reg({ name:'likvLine', totalStep:2, needDefaultPointFigure:false,
+  createPointFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
+    const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y;
+    return [{type:'line', attrs:{coordinates:[{x:0,y},{x:bounding.width,y}]}, styles:{color:d.c, size:2, style:'dashed', dashedValue:[8,4]}, ignoreEvent:true},
+      {type:'text', attrs:{x:bounding.width-4, y:y-2, text:d.txt, align:'right', baseline:'bottom'}, styles:{color:'#fff', size:10, backgroundColor:d.c, borderRadius:2, paddingLeft:3, paddingRight:3, paddingTop:2, paddingBottom:2}, ignoreEvent:true}] }
+});
+function wiDraw(){
+  chart.removeOverlay({groupId:'likv'}); if (state.sym!==OPT_SYM || !WI.res) return; const L=chart.getDataList(); if (!L.length) return; const t=L[L.length-1].timestamp;
+  for (const [dv,c] of [[0,'#f23645'],[WI.dv,'#ff9800']]){ for (const x of WI.res.elp[dv]||[]){ if (!x) continue; const p=WI.mk.I*(1+x/100);
+    chart.createOverlay({name:'likvLine', groupId:'likv', lock:true, points:[{timestamp:t,value:p},{timestamp:t,value:p}], extendData:{t, p, c, txt:'LIKV '+kfmt(p)+(dv?' · DVOL+'+dv:'')}}) } if (!WI.dv) break }
+}
+function wiBtn(show){ let b=$('#wiBtn'); if (!show){ if (b) b.remove(); const p=$('#wiPanel'); if (p) p.remove(); chart.removeOverlay({groupId:'likv'}); return }
+  if (!b){ b=document.createElement('button'); b.id='wiBtn'; b.textContent='⚠️ Kaj če'; b.onclick=wiOpen; $('#chart').appendChild(b) } wiDraw() }
 
 /* ---------- tipkovnica ---------- */
 document.addEventListener('keydown', e => {
