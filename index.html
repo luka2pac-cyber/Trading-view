@@ -1810,7 +1810,7 @@ function wiPM(mk, eq0, pos, dv, s){
     const T=days/365, K=+p[2], call=p[3]==='C', iv=o.mark_iv/100, r=Math.min(Math.log(o.underlying_price/I)/T,100);
     const sim=wiOpt(S,K,r,Math.max(0,iv+shift),T,call); eq+=a*(sim[0]-wiOpt(I,K,r,iv,T,call)[0]); add(p[1], a*sim[1], a<0);
     const m=Math.pow(30/days, days<30?PM.vpShort:PM.vpLong), vols=[Math.max(iv*(1-m*PM.down),0), iv, Math.max(iv*(1+m*PM.up),PM.minUp)];
-    const base=vols.map(v=>wiOpt(S,K,r,v,T,call)[0]), val=(h,j)=>a*(wiOpt(S*(1+h),K,r,Math.max(0,vols[j]+shift),T,call)[0]-base[j]);
+    const val=(h,j)=>a*(wiOpt(S*(1+h),K,r,Math.max(0,vols[j]+shift),T,call)[0]-sim[0]); // izhodišče = cena po šoku
     PM.moves.forEach((h,i)=>{ for (let j=0;j<3;j++) M[i][j]+=val(h,j) });
     PM.ext.forEach((h,i)=>{ X[i]+=val(h,2)*(PM.range/Math.abs(h))*S*(1+h)/(S*(1+Math.sign(h)*PM.range)) });
   }
