@@ -2129,6 +2129,7 @@ function csLight(res){
   const g=res.rows.filter(r=>r.st===0).length, y=res.rows.filter(r=>r.st===1).length;
   if (!g && !y) return {c:'r', t:'noben strike ne prestane pravil'};
   if (csStress(WI.sim||wiBook().pos)>=1) return {c:'y', t:'kandidati so, a stres −30 % / DVOL +50 = likvidacija'};
+  if (CS.upS!=null && CS.upS<1.5) return {c:'y', t:'kandidati so, a model kaže likvidacijo navzgor blizu'};
   if (g && CS.d.timing==='g') return {c:'g', t:'pogoji izpolnjeni'};
   return {c:'y', t:g ? 'kandidati so, timing ni idealen' : 'samo pogojni kandidati'};
 }
@@ -2151,10 +2152,12 @@ function csDetail(r){
 function csHtml(){
   if (!wiBook()) return '<div class="wimsg">Najprej shrani knjigo (gumb Knjiga).</div>';
   if (!CS.d) return '<div class="om">'+(CS.err||'Nalagam verigo in podatke …')+'</div>';
-  const d=CS.d, ev={}; for (const [k] of CS_TABS) ev[k]=csTabEval(k);
+  const d=CS.d, first=wiMet(d.mk, wiBook().eq, WI.sim||wiBook().pos), upx=first.elp.find(x=>x>0), upS=upx!=null?wiSig(d.mk,upx):null;
+  CS.upS=upS;
+  const ev={}; for (const [k] of CS_TABS) ev[k]=csTabEval(k);
   const lights={}; for (const [k] of CS_TABS) lights[k]=ev[k].best ? ev[k].best.L : {c:'r', t:'ni zapadlosti'};
   if (!CS.tab) CS.tab=(CS_TABS.find(([k])=>lights[k].c==='g')||CS_TABS.find(([k])=>lights[k].c==='y')||CS_TABS[0])[0];
-  const T=ev[CS.tab], res=T.res, L=T.sel ? T.sel.L : lights[CS.tab], first=wiMet(d.mk, wiBook().eq, WI.sim||wiBook().pos), upx=first.elp.find(x=>x>0), upS=upx!=null?wiSig(d.mk,upx):null;
+  const T=ev[CS.tab], res=T.res, L=T.sel ? T.sel.L : lights[CS.tab],
   const age=(Date.now()-wiBook().t)/36e5;
   let h='<div class="cslight '+L.c+'"><div class="lamp">'+['r','y','g'].map(c=>'<i class="'+c+(c===L.c?' on':'')+'"></i>').join('')+'</div><div><b>'+{g:'PRODAJA OK',y:'POČAKAJ / PRESODI',r:'NE PRODAJAJ'}[L.c]+'</b><div>'+CS_TABS.find(t=>t[0]===CS.tab)[1]+(res.ex?' · '+res.ex.replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2'):'')+': '+L.t+'</div></div></div>';
   const chip=(c,t)=>'<span>'+csDot(c)+t+'</span>';
