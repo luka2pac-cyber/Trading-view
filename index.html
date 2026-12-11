@@ -2157,7 +2157,7 @@ function csHtml(){
   const ev={}; for (const [k] of CS_TABS) ev[k]=csTabEval(k);
   const lights={}; for (const [k] of CS_TABS) lights[k]=ev[k].best ? ev[k].best.L : {c:'r', t:'ni zapadlosti'};
   if (!CS.tab) CS.tab=(CS_TABS.find(([k])=>lights[k].c==='g')||CS_TABS.find(([k])=>lights[k].c==='y')||CS_TABS[0])[0];
-  const T=ev[CS.tab], res=T.res, L=T.sel ? T.sel.L : lights[CS.tab],
+  const T=ev[CS.tab], res=T.res, L=T.sel ? T.sel.L : lights[CS.tab];
   const age=(Date.now()-wiBook().t)/36e5;
   let h='<div class="cslight '+L.c+'"><div class="lamp">'+['r','y','g'].map(c=>'<i class="'+c+(c===L.c?' on':'')+'"></i>').join('')+'</div><div><b>'+{g:'PRODAJA OK',y:'POČAKAJ / PRESODI',r:'NE PRODAJAJ'}[L.c]+'</b><div>'+CS_TABS.find(t=>t[0]===CS.tab)[1]+(res.ex?' · '+res.ex.replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2'):'')+': '+L.t+'</div></div></div>';
   const chip=(c,t)=>'<span>'+csDot(c)+t+'</span>';
