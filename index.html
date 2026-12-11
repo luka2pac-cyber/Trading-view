@@ -165,7 +165,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #wiPanel .wig th b{color:#d1d4dc;font-weight:500;margin-left:4px}
 #wiPanel .wig tr.now th b{color:#fff;font-weight:700}
 #wiPanel .wig tr.now td{outline:1px solid #d1d4dc}
-#wiPanel .wig td{text-align:center;border-radius:4px;padding:6px 2px}
+#wiPanel .wig td{text-align:center;border-radius:4px;padding:3px 2px}
 #wiPanel .wig td.g{background:#0d3b2e}#wiPanel .wig td.y{background:#5c4a0e}#wiPanel .wig td.r{background:#8f1d28;font-weight:700}
 #wiPanel .wil{max-height:calc(100vh - 180px);overflow:auto;border-left:1px solid #2a2e39;padding-left:14px}
 #wiPanel .wisum{position:sticky;top:0;background:#131722;padding-bottom:6px;min-height:34px}
@@ -1799,7 +1799,7 @@ const RSI_OFF=['RSI','RSIMFI'];
 function rsiSync(){ for (const o of state.inds){ if (!RSI_OFF.includes(o.name)) continue; const has=chart.getIndicators({name:o.name}).length>0;
   if (state.sym===OPT_SYM){ if (has) rmInd(o.name) } else if (!has) addInd(o) } }
 const WI={dv:LS.get('wiDv',30), sim:null, mk:null, res:null, busy:false, lines:[]};
-const WI_DV=[0,15,30,60], WI_SH=[0.1,0,-0.1,-0.2,-0.3,-0.4];
+const WI_DV=[0,15,30,60], WI_SH=[0.5,0.4,0.3,0.2,0.1,0,-0.1,-0.2,-0.3,-0.4], WI_0=WI_SH.indexOf(0), WI_M30=WI_SH.indexOf(-0.3);
 const wiBook = () => LS.get('wiBook', null); // samo v tem brskalniku
 function wiParse(txt){ const pos={}; let eq=null; for (const l of txt.split('\n')){ const p=l.trim().split(/\s+/); if (p.length<2) continue; const n=p[0].toUpperCase(), v=parseFloat(p[1].replace(',','.')); if (!isFinite(v)) continue;
   if (n==='EQUITY') eq=v; else if (/^BTC-(PERPETUAL|\d{1,2}[A-Z]{3}\d{2}-\d+-[CP])$/.test(n) && v) pos[n]=v } return eq>0 && Object.keys(pos).length ? {eq,pos,t:Date.now()} : null }
@@ -1920,7 +1920,7 @@ function wiName(n){ if (n==='BTC-PERPETUAL') return 'PERP (USD)'; const p=n.spli
 function wiCls(m){ return m>=1?'r':m>=0.6?'y':'g' }
 function wiMm(m){ return m>=1?'LIKV':Math.round(m*100)+'%' }
 function wiTop(r, base){
-  const m=r.met, mk=WI.mk, k=wiRisk(mk,m), was=base && base!==r ? base.met : null, dv=WI.dv, m2=r.grid[dv][1];
+  const m=r.met, mk=WI.mk, k=wiRisk(mk,m), was=base && base!==r ? base.met : null, dv=WI.dv, m2=r.grid[dv][WI_0];
   const old=(x,y)=>was && x!==y ? '<s>'+x+'</s> ' : '';
   const liq=(met,dir)=>{ if (met.elp.length===1 && met.elp[0]===0) return 'zdaj'; const x=met.elp.find(v=>dir<0?v<0:v>0); return x==null?'ni':kfmt(mk.I*(1+x/100)) };
   const liqSub=dir=>{ const x=m.elp.find(v=>dir<0?v<0:v>0), e2=(r.elp[dv]||[]).find(v=>dir<0?v<0:v>0);
@@ -1957,7 +1957,7 @@ function wiRender(){
       if (r.miss.length) h+='<div class="wimsg">Ni več na Deribitu (poteklo?): '+r.miss.join(', ')+'</div>';
     }
     h+='<div class="om">Formula iz Deribit Position Builderja (S:PM). DVOL +30 = vsem opcijam +30 točk IV, tako kot drsnik Volatility.<br>Knjiga '+new Date(b.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · equity '+b.eq+' ₿'+(age>12?' · <b style="color:#ffb74d">preveri, ali še drži</b>':'')+'</div></div>';
-    h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][1])+'">'+wiMm(r.grid[0][1])+'</b> · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][1])+'">'+wiMm(r.grid[WI.dv][1])+'</b> · −30% <b class="'+wiCls(r.grid[0][4])+'">'+wiMm(r.grid[0][4])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+' <button id="wiToAdd">+ Dodaj pozicijo</button></div>';
+    h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][WI_0])+'">'+wiMm(r.grid[0][WI_0])+'</b> · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][WI_0])+'">'+wiMm(r.grid[WI.dv][WI_0])+'</b> · −30% <b class="'+wiCls(r.grid[0][WI_M30])+'">'+wiMm(r.grid[0][WI_M30])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+' <button id="wiToAdd">+ Dodaj pozicijo</button></div>';
     for (const [title,f] of [['Perp',n=>n==='BTC-PERPETUAL'],['Puti',n=>n.endsWith('-P')],['Calli',n=>n.endsWith('-C')]]){
       const list=wiKeys(b).filter(f).sort((x,y)=>(expTs(x.split('-')[1])||0)-(expTs(y.split('-')[1])||0) || +x.split('-')[2]- +y.split('-')[2]); if (!list.length) continue;
       h+='<div class="wisec">'+title+'</div>'+list.map(n=>{ const a=b.pos[n], q=pos[n]??a??0; return '<div class="wip'+(q!==a?' ch':'')+'"><label><input type="checkbox" data-n="'+n+'"'+(q?' checked':'')+'><span>'+wiName(n)+(a==null?' <em>+</em>':'')+'</span></label><input type="number" step="'+(n==='BTC-PERPETUAL'?1000:0.1)+'" data-q="'+n+'" value="'+q+'"></div>' }).join('') }
