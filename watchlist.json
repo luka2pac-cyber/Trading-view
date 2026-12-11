@@ -82,12 +82,6 @@
     ]
    },
    {
-    "id": "ADBE",
-    "y": [
-     "ADBE"
-    ]
-   },
-   {
     "id": "AMZN",
     "y": [
      "AMZN"
@@ -165,12 +159,6 @@
   "group": "Small cap / narrow moat",
   "items": [
    {
-    "id": "NFLX",
-    "y": [
-     "NFLX"
-    ]
-   },
-   {
     "id": "RACE",
     "y": [
      "RACE.MI"
@@ -181,6 +169,29 @@
     "id": "MSTR",
     "y": [
      "MSTR"
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Mag 7",
+  "items": [
+   {
+    "id": "MSFT",
+    "y": [
+     "MSFT"
+    ]
+   },
+   {
+    "id": "AAPL",
+    "y": [
+     "AAPL"
+    ]
+   },
+   {
+    "id": "TSLA",
+    "y": [
+     "TSLA"
     ]
    }
   ]
@@ -305,29 +316,6 @@
   ]
  },
  {
-  "group": "Mag 7",
-  "items": [
-   {
-    "id": "MSFT",
-    "y": [
-     "MSFT"
-    ]
-   },
-   {
-    "id": "AAPL",
-    "y": [
-     "AAPL"
-    ]
-   },
-   {
-    "id": "TSLA",
-    "y": [
-     "TSLA"
-    ]
-   }
-  ]
- },
- {
   "group": "Slovenija",
   "items": [
    {
@@ -423,6 +411,18 @@
     "id": "BABA",
     "y": [
      "BABA"
+    ]
+   },
+   {
+    "id": "ADBE",
+    "y": [
+     "ADBE"
+    ]
+   },
+   {
+    "id": "NFLX",
+    "y": [
+     "NFLX"
     ]
    }
   ]
