@@ -189,6 +189,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #wiPanel .lamp i.on{opacity:1;box-shadow:0 0 9px currentColor}
 #wiPanel .lamp i.g{background:#26d0a8;color:#26d0a8}#wiPanel .lamp i.y{background:#f5c02a;color:#f5c02a}#wiPanel .lamp i.r{background:#f23645;color:#f23645}
 #wiPanel .csd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#wiPanel .wimatch{display:flex;align-items:center;gap:14px;margin:10px 0;padding:12px 14px;border-radius:8px;border:2px solid #26d0a8;background:rgba(38,208,168,.12);color:#e6e8ee}
+#wiPanel .wimatch.y{border-color:#f5c02a;background:rgba(245,192,42,.14)}
+#wiPanel .wimatch .csd{width:30px;height:30px;margin:0;flex:none;box-shadow:0 0 10px currentColor}
+#wiPanel .wimatch .csd.g{color:#26d0a8}#wiPanel .wimatch .csd.y{color:#f5c02a}
+#wiPanel .wimatch b{font-size:17px}#wiPanel .wimatch span{display:block;margin-top:3px;font-size:15px}#wiPanel .wimatch span b{font-size:18px}
 #wiPanel .csd.g{background:#26d0a8}#wiPanel .csd.y{background:#f5c02a}#wiPanel .csd.r{background:#f23645}#wiPanel .csd.n{background:#b2b5be}#wiPanel .cst td small{color:#9598a1;font-size:10px}
 #wiPanel .cschips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:12px}
 #wiPanel .cschips span{background:#1e222d;border-radius:12px;padding:3px 10px}
@@ -2060,7 +2065,7 @@ function wiTop(r, base){
 function wiCheck(b){
   if (!b.auto || b.dmm==null || !WI.mk) return '';
   const m=wiPM(WI.mk,b.eq,b.pos,0,0).ratio, d=Math.abs(m-b.dmm)*100, ok=d<=3;
-  return '<div class="om">'+csDot(ok?'g':'y')+'Deribit MM zdaj <b>'+Math.round(b.dmm*100)+'%</b> · model za isto knjigo <b>'+Math.round(m*100)+'%</b> · '+(ok?'se ujemata':'<b style="color:#ffb74d">razlika '+d.toFixed(0)+' točk – preveri v Position Builderju</b>')+'</div>';
+  return '<div class="wimatch '+(ok?'g':'y')+'">'+csDot(ok?'g':'y')+'<div><b>'+(ok?'Model se ujema z Deribitom':'Razlika '+d.toFixed(0)+' točk – preveri v Position Builderju')+'</b><span>Deribit MM <b>'+Math.round(b.dmm*100)+'%</b> · model <b>'+Math.round(m*100)+'%</b></span></div></div>';
 }
 function wiRender(){
   const p=$('#wiPanel'); if (!p) return; const b=wiBook(), st=p.scrollTop, sl=(p.querySelector('.wil')||{}).scrollTop||0;
