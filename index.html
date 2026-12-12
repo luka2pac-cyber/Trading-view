@@ -1998,12 +1998,12 @@ function prHtml(){
   const list=PR.rows.filter(g=>g.key>=cur);
   const tbl='<table class="cst prt"><tr><th>Mesec</th><th>Neto BTC</th><th>Neto $</th><th>% equity</th><th>Do 2 %</th></tr>'+list.map(g=>{ const net=g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0), gap=goal==null?null:goal-net;
     const col=gap==null?'':' style="color:'+(gap<=0?'#089981':net>0?'#f5c02a':'#f23645')+'"';   // cilj 2 % dosežen zeleno, donos pozitiven a pod ciljem rumeno, sicer rdeče
-    return '<tr><td><b>'+PR_M[g.key%12]+' '+String(Math.floor(g.key/12)).slice(2)+'</b></td><td'+col+'>'+net.toFixed(4)+'</td><td'+col+'>'+usd(net*I)+'</td><td'+col+'>'+(b?(net/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+col+'>'+(gap==null?'—':gap<=0?csDot('g'):usd(gap*I))+'</td></tr>' }).join('')+'</table>';
+    return '<tr><td><b>'+PR_M[g.key%12]+' '+String(Math.floor(g.key/12)).slice(2)+'</b></td><td'+col+'>'+net.toFixed(4)+'</td><td'+col+'>'+usd(net*I)+'</td><td'+col+'>'+(b?(net/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+col+'>'+(gap==null?'—':gap<=0?'+'+usd(-gap*I):usd(gap*I))+'</td></tr>' }).join('')+'</table>';
   // letni ROI fwd: vse zapadlosti v letu (že prodano), cilj = 12 × 2 % trenutnega equityja
   const Y=Math.max(2027, now.getUTCFullYear()), yr=PR.rows.filter(g=>Math.floor(g.key/12)===Y);
   const yNet=yr.reduce((a,g)=>a+g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0),0), yGap=goal==null?null:12*goal-yNet;
   const yCol=yGap==null?'':' style="color:'+(yGap<=0?'#089981':yNet>0?'#f5c02a':'#f23645')+'"';
-  const ytbl='<div class="om" style="margin-top:6px"><b>Letni ROI fwd '+Y+'</b> (že prodane zapadlosti v '+Y+')</div><table class="cst prt"><tr><th>Leto</th><th>Neto BTC</th><th>Neto $</th><th>ROI</th><th>Do 24 %</th></tr><tr><td><b>'+Y+'</b></td><td'+yCol+'>'+yNet.toFixed(4)+'</td><td'+yCol+'>'+usd(yNet*I)+'</td><td'+yCol+'>'+(b?(yNet/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+yCol+'>'+(yGap==null?'—':yGap<=0?csDot('g'):usd(yGap*I))+'</td></tr></table>';
+  const ytbl='<div class="om" style="margin-top:6px"><b>Letni ROI fwd '+Y+'</b> (že prodane zapadlosti v '+Y+')</div><table class="cst prt"><tr><th>Leto</th><th>Neto BTC</th><th>Neto $</th><th>ROI</th><th>Do 24 %</th></tr><tr><td><b>'+Y+'</b></td><td'+yCol+'>'+yNet.toFixed(4)+'</td><td'+yCol+'>'+usd(yNet*I)+'</td><td'+yCol+'>'+(b?(yNet/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+yCol+'>'+(yGap==null?'—':yGap<=0?'+'+usd(-yGap*I):usd(yGap*I))+'</td></tr></table>';
   const c=list.find(g=>g.key===cur), opc=c ? c.sold-c.bought-c.fee : 0;
   return '<div class="om"><b>Po mesecih</b> (opcije po zapadlosti: prodaje − nakupi − fee, tudi odprte)</div>'+tbl+ytbl+
     '<div class="om" style="margin-top:6px"><b>'+PR_M[cur%12]+':</b> opcije '+sg(opc)+' · perp '+sg(P.rpl)+' · funding '+sg(P.fund)+' ₿</div>'+
