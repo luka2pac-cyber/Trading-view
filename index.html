@@ -480,10 +480,10 @@ function connect(){
     ws.onerror = () => {};
   });
 }
-async function rpc(method, params){
+async function rpc(method, params, ms=15000){
   await wsReady;
   return new Promise((res, rej) => { const id=rid++; pending[id]={res,rej}; ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));
-    setTimeout(()=>{ if(pending[id]){ delete pending[id]; rej({message:'timeout'}) } }, 15000) });
+    setTimeout(()=>{ if(pending[id]){ delete pending[id]; rej({message:'timeout'}) } }, ms) });
 }
 function subscribe(ch, cb, forChart){ subs.set(ch, cb); if (forChart) chartChs.add(ch); if (ws && ws.readyState===1) rpc('public/subscribe',{channels:[ch]}).catch(()=>{}) }
 function unsubscribeChart(){ const chs=[...chartChs].filter(c=>!wlChs.has(c)); chartChs.forEach(c=>{ if(!wlChs.has(c)) subs.delete(c) }); chartChs.clear();
@@ -1932,12 +1932,19 @@ async function wiSync(){
 const wiSrc = b => WI.syncErr ? ' · <b style="color:#ffb74d">Deribit ni prebran ('+WI.syncErr+')</b>' : b.auto ? ' · samodejno z Deribita' : ' · <b style="color:#ffb74d">ročni vnos</b>';
 // premija opcij po mesecu zapadlosti iz zgodovine poslov (prodaja +, nakup −, minus fee), tudi za še odprte;
 // tekoči mesec dobi še realiziran perpetual (od povprečne vstopne cene, minus fee) in funding
+// zgodovina poslov je na Deribitu počasna: 45 s na klic in do 3 poskusi
+async function prRpc(method, params){
+  for (let i=1;;i++){
+    try { return await rpc(method, params, 45000) }
+    catch(e){ if (i>=3) throw e; await new Promise(r=>setTimeout(r, 2000*i)) }
+  }
+}
 async function prPerp(token){
   const seen=new Map();
   for (const historical of [true,false]){
     let from=Date.UTC(2023,0,1);
     for (let page=0; page<60; page++){
-      const r=await rpc('private/get_user_trades_by_instrument',{instrument_name:'BTC-PERPETUAL', count:1000, sorting:'asc', historical, start_timestamp:from, end_timestamp:Date.now(), access_token:token});
+      const r=await prRpc('private/get_user_trades_by_instrument',{instrument_name:'BTC-PERPETUAL', count:1000, sorting:'asc', historical, start_timestamp:from, end_timestamp:Date.now(), access_token:token});
       let fresh=0; for (const x of r.trades){ if (!seen.has(x.trade_id)){ seen.set(x.trade_id,x); fresh++ } }
       if (!r.has_more || !fresh) break; from=r.trades[r.trades.length-1].timestamp;
     }
@@ -1952,27 +1959,30 @@ async function prPerp(token){
   }
   let fund=0, cont=null;
   for (let page=0; page<40; page++){
-    const r=await rpc('private/get_transaction_log',{currency:'BTC', start_timestamp:start, end_timestamp:Date.now(), count:250, ...(cont?{continuation:cont}:{}), access_token:token});
+    const r=await prRpc('private/get_transaction_log',{currency:'BTC', start_timestamp:start, end_timestamp:Date.now(), count:250, ...(cont?{continuation:cont}:{}), access_token:token});
     for (const l of r.logs) if (l.instrument_name==='BTC-PERPETUAL') fund+=l.interest_pl||0;
     cont=r.continuation; if (!cont) break;
   }
   // preverba: iz zgodovine izračunana pozicija in povprečna cena morata ustrezati Deribitovi
-  const pos=await rpc('private/get_position',{instrument_name:'BTC-PERPETUAL', access_token:token});
+  const pos=await prRpc('private/get_position',{instrument_name:'BTC-PERPETUAL', access_token:token});
   const avg=q ? Math.abs(q)/inv : 0, ok=Math.abs(q-(pos.size||0))<1 && (!q || Math.abs(avg/pos.average_price-1)<.001);
   return {rpl:rpl-fee, fund, ok};
 }
 const PR={rows:null, t:0, busy:false, err:null, from:Date.UTC(2025,0,1)};
 async function prLoad(force){
-  if (PR.busy || (!force && PR.rows && Date.now()-PR.t<300000)) return; const k=drbKey(); if (!k) return;
+  const k=drbKey(); if (!k) return;
+  // zadnji uspešno prebrani podatki se pokažejo takoj, sveži pridejo v ozadju
+  const old=LS.get('prCache', null); if (!PR.rows && old && old.id===k.id){ Object.assign(PR, {rows:old.rows, perp:old.perp, t:old.t}); if (WI.view==='pr') wiRender() }
+  if (PR.busy || (!force && PR.rows && Date.now()-PR.t<300000)) return;
   PR.busy=true; PR.err=null;
   try {
-    const a=await rpc('public/auth',{grant_type:'client_credentials', client_id:k.id, client_secret:k.secret});
+    const a=await prRpc('public/auth',{grant_type:'client_credentials', client_id:k.id, client_secret:k.secret});
     const seen=new Map();
     // historical=true: starejši posli; historical=false: zadnjih 24 ur
     for (const historical of [true,false]){
       let from=PR.from;
       for (let page=0; page<60; page++){
-        const r=await rpc('private/get_user_trades_by_currency',{currency:'BTC', kind:'option', count:1000, sorting:'asc', historical, start_timestamp:from, end_timestamp:Date.now(), access_token:a.access_token});
+        const r=await prRpc('private/get_user_trades_by_currency',{currency:'BTC', kind:'option', count:1000, sorting:'asc', historical, start_timestamp:from, end_timestamp:Date.now(), access_token:a.access_token});
         let fresh=0; for (const x of r.trades){ if (!seen.has(x.trade_id)){ seen.set(x.trade_id,x); fresh++ } }
         if (!r.has_more || !fresh) break; from=r.trades[r.trades.length-1].timestamp;
       }
@@ -1985,14 +1995,15 @@ async function prLoad(force){
     PR.perp=await prPerp(a.access_token);
     const d0=new Date(), ck=d0.getUTCFullYear()*12+d0.getUTCMonth(); if (!m.has(ck)) m.set(ck,{key:ck, sold:0, bought:0, fee:0});
     PR.rows=[...m.values()].sort((a,b)=>a.key-b.key); PR.n=seen.size; PR.first=first; PR.t=Date.now();
+    LS.set('prCache',{id:k.id, rows:PR.rows, perp:PR.perp, t:PR.t});
   } catch(e){ PR.err=(e&&(e.message||e.code))||'napaka' }
   PR.busy=false; if (WI.view==='pr') wiRender();
 }
 const PR_M=['jan','feb','mar','apr','maj','jun','jul','avg','sep','okt','nov','dec'];
 function prHtml(){
   if (!drbKey()) return '<div class="wimsg">Najprej poveži Deribit (samo branje).</div>';
-  if (PR.err) return '<div class="wimsg">Zgodovine poslov ne morem prebrati: '+PR.err+'</div>';
-  if (!PR.rows) return '<div class="om">Berem zgodovino poslov …</div>';
+  if (!PR.rows) return PR.err ? '<div class="wimsg">Zgodovine poslov ne morem prebrati: '+PR.err+' – čez minuto poskusim znova.</div>' : '<div class="om">Berem zgodovino poslov …</div>';
+  const staro=PR.err ? '<div class="wimsg">Deribit ne odgovarja ('+PR.err+') – podatki od '+new Date(PR.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'</div>' : '';
   const b=wiBook(), I=WI.mk?.I || curPrice(), now=new Date(), cur=now.getUTCFullYear()*12+now.getUTCMonth(), goal=b ? .02*b.eq : null;
   const P=PR.perp, sg=v=>(v>=0?'+':'')+v.toFixed(4);
   const list=PR.rows.filter(g=>g.key>=cur);
@@ -2005,7 +2016,7 @@ function prHtml(){
   const yCol=yGap==null?'':' style="color:'+(yGap<=0?'#089981':yNet>0?'#f5c02a':'#f23645')+'"';
   const ytbl='<div class="om" style="margin-top:6px"><b>Letni ROI fwd '+Y+'</b> (že prodane zapadlosti v '+Y+')</div><table class="cst prt"><tr><th>Leto</th><th>Neto BTC</th><th>Neto $</th><th>ROI</th><th>Do 24 %</th></tr><tr><td><b>'+Y+'</b></td><td'+yCol+'>'+yNet.toFixed(4)+'</td><td'+yCol+'>'+usd(yNet*I)+'</td><td'+yCol+'>'+(b?(yNet/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+yCol+'>'+(yGap==null?'—':yGap<=0?'+'+usd(-yGap*I):usd(yGap*I))+'</td></tr></table>';
   const c=list.find(g=>g.key===cur), opc=c ? c.sold-c.bought-c.fee : 0;
-  return '<div class="om"><b>Po mesecih</b> (opcije po zapadlosti: prodaje − nakupi − fee, tudi odprte)</div>'+tbl+ytbl+
+  return staro+'<div class="om"><b>Po mesecih</b> (opcije po zapadlosti: prodaje − nakupi − fee, tudi odprte)</div>'+tbl+ytbl+
     '<div class="om" style="margin-top:6px"><b>'+PR_M[cur%12]+':</b> opcije '+sg(opc)+' · perp '+sg(P.rpl)+' · funding '+sg(P.fund)+' ₿</div>'+
     (P.ok?'':'<div class="om"><b style="color:#ffb74d">Pozor: pozicija perpa iz zgodovine se ne ujema z Deribitovo – znesek perpa preveri.</b></div>')+
     '<div class="om">Perp = realizirano ta mesec od povprečne vstopne cene (minus fee), funding iz transaction loga; odprt perp ni štet. Cilj 2 % je od trenutnega equityja, $ po trenutni ceni BTC.</div>';
