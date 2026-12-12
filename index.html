@@ -1924,7 +1924,37 @@ async function wiSync(){
   } catch(e){ WI.syncErr=(e&&(e.message||e.code))||'napaka' }
 }
 const wiSrc = b => WI.syncErr ? ' · <b style="color:#ffb74d">Deribit ni prebran ('+WI.syncErr+')</b>' : b.auto ? ' · samodejno z Deribita' : ' · <b style="color:#ffb74d">ročni vnos</b>';
-// premija opcij po mesecu zapadlosti iz zgodovine poslov (prodaja +, nakup −, minus fee), tudi za še odprte
+// premija opcij po mesecu zapadlosti iz zgodovine poslov (prodaja +, nakup −, minus fee), tudi za še odprte;
+// tekoči mesec dobi še realiziran perpetual (od povprečne vstopne cene, minus fee) in funding
+async function prPerp(token){
+  const seen=new Map();
+  for (const historical of [true,false]){
+    let from=Date.UTC(2023,0,1);
+    for (let page=0; page<60; page++){
+      const r=await rpc('private/get_user_trades_by_instrument',{instrument_name:'BTC-PERPETUAL', count:1000, sorting:'asc', historical, start_timestamp:from, end_timestamp:Date.now(), access_token:token});
+      let fresh=0; for (const x of r.trades){ if (!seen.has(x.trade_id)){ seen.set(x.trade_id,x); fresh++ } }
+      if (!r.has_more || !fresh) break; from=r.trades[r.trades.length-1].timestamp;
+    }
+  }
+  const d=new Date(), start=Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+  let q=0, inv=0, rpl=0, fee=0;   // q = pozicija v USD, inv = njena vrednost v BTC po vstopnih cenah
+  for (const x of [...seen.values()].sort((a,b)=>a.timestamp-b.timestamp||a.trade_seq-b.trade_seq)){
+    const dir=x.direction==='buy'?1:-1; let amt=x.amount, g=0;
+    if (q!==0 && dir!==Math.sign(q)){ const c=Math.min(amt,Math.abs(q)); g=Math.sign(q)*c*(inv/Math.abs(q)-1/x.price); inv*=1-c/Math.abs(q); q+=dir*c; amt-=c; if (Math.abs(q)<1e-9){ q=0; inv=0 } }
+    if (amt>0){ q+=dir*amt; inv+=amt/x.price }
+    if (x.timestamp>=start){ rpl+=g; fee+=x.fee||0 }
+  }
+  let fund=0, cont=null;
+  for (let page=0; page<40; page++){
+    const r=await rpc('private/get_transaction_log',{currency:'BTC', start_timestamp:start, end_timestamp:Date.now(), count:250, ...(cont?{continuation:cont}:{}), access_token:token});
+    for (const l of r.logs) if (l.instrument_name==='BTC-PERPETUAL') fund+=l.interest_pl||0;
+    cont=r.continuation; if (!cont) break;
+  }
+  // preverba: iz zgodovine izračunana pozicija in povprečna cena morata ustrezati Deribitovi
+  const pos=await rpc('private/get_position',{instrument_name:'BTC-PERPETUAL', access_token:token});
+  const avg=q ? Math.abs(q)/inv : 0, ok=Math.abs(q-(pos.size||0))<1 && (!q || Math.abs(avg/pos.average_price-1)<.001);
+  return {rpl:rpl-fee, fund, ok};
+}
 const PR={rows:null, t:0, busy:false, err:null, from:Date.UTC(2025,0,1)};
 async function prLoad(force){
   if (PR.busy || (!force && PR.rows && Date.now()-PR.t<300000)) return; const k=drbKey(); if (!k) return;
@@ -1946,6 +1976,8 @@ async function prLoad(force){
       if (first==null || x.timestamp<first) first=x.timestamp;
       const d=new Date(ex), key=d.getUTCFullYear()*12+d.getUTCMonth(), g=m.get(key)||{key, sold:0, bought:0, fee:0};
       if (x.direction==='sell') g.sold+=x.price*x.amount; else g.bought+=x.price*x.amount; g.fee+=x.fee||0; m.set(key,g) }
+    PR.perp=await prPerp(a.access_token);
+    const d0=new Date(), ck=d0.getUTCFullYear()*12+d0.getUTCMonth(); if (!m.has(ck)) m.set(ck,{key:ck, sold:0, bought:0, fee:0});
     PR.rows=[...m.values()].sort((a,b)=>a.key-b.key); PR.n=seen.size; PR.first=first; PR.t=Date.now();
   } catch(e){ PR.err=(e&&(e.message||e.code))||'napaka' }
   PR.busy=false; if (WI.view==='pr') wiRender();
@@ -1956,12 +1988,15 @@ function prHtml(){
   if (PR.err) return '<div class="wimsg">Zgodovine poslov ne morem prebrati: '+PR.err+'</div>';
   if (!PR.rows) return '<div class="om">Berem zgodovino poslov …</div>';
   const b=wiBook(), I=WI.mk?.I || curPrice(), now=new Date(), cur=now.getUTCFullYear()*12+now.getUTCMonth(), goal=b ? .02*b.eq : null;
-  const tbl=list=>'<table class="cst"><tr><th>Zapadlost</th><th>Neto BTC</th><th>Neto $</th><th>% equity</th><th>Do 2 %</th></tr>'+list.map(g=>{ const net=g.sold-g.bought-g.fee, gap=goal==null?null:goal-net;
+  const P=PR.perp, sg=v=>(v>=0?'+':'')+v.toFixed(4);
+  const list=PR.rows.filter(g=>g.key>=cur);
+  const tbl='<table class="cst"><tr><th>Mesec</th><th>Neto BTC</th><th>Neto $</th><th>% equity</th><th>Do 2 %</th></tr>'+list.map(g=>{ const net=g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0), gap=goal==null?null:goal-net;
     return '<tr><td><b>'+PR_M[g.key%12]+' '+String(Math.floor(g.key/12)).slice(2)+'</b></td><td>'+net.toFixed(4)+'</td><td>'+usd(net*I)+'</td><td>'+(b?(net/b.eq*100).toFixed(1)+'%':'—')+'</td><td>'+(gap==null?'—':gap<=0?csDot('g'):usd(gap*I))+'</td></tr>' }).join('')+'</table>';
-  const next=PR.rows.filter(g=>g.key>=cur), past=PR.rows.filter(g=>g.key<cur).reverse().slice(0,12);
-  return '<div class="om"><b>Premija opcij po mesecu zapadlosti</b> (prodaje − nakupi − fee, tudi odprte)</div>'+tbl(next)+
-    (past.length?'<div class="om" style="margin-top:8px">Pretekli meseci</div>'+tbl(past):'')+
-    '<div class="om">Cilj 2 % je od trenutnega equityja, $ po trenutni ceni BTC. <b>Brez perpa in fundinga</b>, zato se razlikuje od bucketov v sheetu. '+PR.n+' poslov od '+new Date(PR.first||Date.now()).toLocaleDateString('sl-SI')+'.</div>';
+  const c=list.find(g=>g.key===cur), opc=c ? c.sold-c.bought-c.fee : 0;
+  return '<div class="om"><b>Po mesecih</b> (opcije po zapadlosti: prodaje − nakupi − fee, tudi odprte)</div>'+tbl+
+    '<div class="om" style="margin-top:6px"><b>'+PR_M[cur%12]+':</b> opcije '+sg(opc)+' · perp '+sg(P.rpl)+' · funding '+sg(P.fund)+' ₿</div>'+
+    (P.ok?'':'<div class="om"><b style="color:#ffb74d">Pozor: pozicija perpa iz zgodovine se ne ujema z Deribitovo – znesek perpa preveri.</b></div>')+
+    '<div class="om">Perp = realizirano ta mesec od povprečne vstopne cene (minus fee), funding iz transaction loga; odprt perp ni štet. Cilj 2 % je od trenutnega equityja, $ po trenutni ceni BTC.</div>';
 }
 // ob vsaki spremembi izračunaj sam (kratek zamik, da več klikov združi v en izračun)
 function wiSoon(){ clearTimeout(WI.timer); WI.timer=setTimeout(wiCalc, 600) }
