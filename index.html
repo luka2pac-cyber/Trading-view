@@ -137,7 +137,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #wiBtn{position:absolute;left:8px;bottom:190px;z-index:21;background:#2a2e39;color:#fff;border:1px solid #444;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}
 #wiPanel{position:fixed;left:56px;top:56px;width:830px;max-width:calc(100vw - 70px);max-height:calc(100vh - 100px);z-index:60;overflow:auto;background:#131722;color:#d1d4dc;border:1px solid #2a2e39;border-radius:10px;padding:14px;font-size:13px;line-height:1.5;box-shadow:0 8px 30px #000a;font-variant-numeric:tabular-nums}
 #wiPanel.edit{width:420px}
-#wiPanel .wih{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin-bottom:10px}
+#wiPanel .wih{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;font-size:15px;margin-bottom:10px}
 #wiPanel .wist{color:#ffb74d;font-size:12px;flex:1;margin-left:12px}
 #wiPanel button{background:#2a2e39;color:#d1d4dc;border:1px solid #444;border-radius:6px;padding:5px 12px;margin:2px;cursor:pointer}
 #wiPanel button.pri,#wiPanel button.on{background:#2962ff;border-color:#2962ff;color:#fff}
@@ -1919,10 +1919,50 @@ async function wiSync(){
     const pos={}; for (const x of [...POS.fut.filter(x=>!x.lin), ...POS.list.filter(x=>!x.lin)]) pos[x.instrument_name]=x.size;
     const key=o=>JSON.stringify(Object.entries(o||{}).sort()), old=wiBook();
     if (WI.sim && old && key(old.pos)!==key(pos)){ WI.sim=null; toast('Pozicije na Deribitu so se spremenile – simulacija ponastavljena') }
-    LS.set('wiBook',{eq:Math.round(acc.equity*1e4)/1e4, pos, t:Date.now(), auto:true}); WI.syncT=Date.now(); WI.syncErr=null;
+    const dmm=acc.maintenance_margin>=0 && acc.margin_balance>0 ? acc.maintenance_margin/acc.margin_balance : null;
+    LS.set('wiBook',{eq:Math.round(acc.equity*1e4)/1e4, pos, t:Date.now(), auto:true, dmm}); WI.syncT=Date.now(); WI.syncErr=null;
   } catch(e){ WI.syncErr=(e&&(e.message||e.code))||'napaka' }
 }
 const wiSrc = b => WI.syncErr ? ' · <b style="color:#ffb74d">Deribit ni prebran ('+WI.syncErr+')</b>' : b.auto ? ' · samodejno z Deribita' : ' · <b style="color:#ffb74d">ročni vnos</b>';
+// premija opcij po mesecu zapadlosti iz zgodovine poslov (prodaja +, nakup −, minus fee), tudi za še odprte
+const PR={rows:null, t:0, busy:false, err:null, from:Date.UTC(2025,0,1)};
+async function prLoad(force){
+  if (PR.busy || (!force && PR.rows && Date.now()-PR.t<300000)) return; const k=drbKey(); if (!k) return;
+  PR.busy=true; PR.err=null;
+  try {
+    const a=await rpc('public/auth',{grant_type:'client_credentials', client_id:k.id, client_secret:k.secret});
+    const seen=new Map();
+    // historical=true: starejši posli; historical=false: zadnjih 24 ur
+    for (const historical of [true,false]){
+      let from=PR.from;
+      for (let page=0; page<60; page++){
+        const r=await rpc('private/get_user_trades_by_currency',{currency:'BTC', kind:'option', count:1000, sorting:'asc', historical, start_timestamp:from, end_timestamp:Date.now(), access_token:a.access_token});
+        let fresh=0; for (const x of r.trades){ if (!seen.has(x.trade_id)){ seen.set(x.trade_id,x); fresh++ } }
+        if (!r.has_more || !fresh) break; from=r.trades[r.trades.length-1].timestamp;
+      }
+    }
+    const m=new Map(); let first=null;
+    for (const x of seen.values()){ const ex=expTs(x.instrument_name.split('-')[1]); if (!ex) continue;
+      if (first==null || x.timestamp<first) first=x.timestamp;
+      const d=new Date(ex), key=d.getUTCFullYear()*12+d.getUTCMonth(), g=m.get(key)||{key, sold:0, bought:0, fee:0};
+      if (x.direction==='sell') g.sold+=x.price*x.amount; else g.bought+=x.price*x.amount; g.fee+=x.fee||0; m.set(key,g) }
+    PR.rows=[...m.values()].sort((a,b)=>a.key-b.key); PR.n=seen.size; PR.first=first; PR.t=Date.now();
+  } catch(e){ PR.err=(e&&(e.message||e.code))||'napaka' }
+  PR.busy=false; if (WI.view==='pr') wiRender();
+}
+const PR_M=['jan','feb','mar','apr','maj','jun','jul','avg','sep','okt','nov','dec'];
+function prHtml(){
+  if (!drbKey()) return '<div class="wimsg">Najprej poveži Deribit (samo branje).</div>';
+  if (PR.err) return '<div class="wimsg">Zgodovine poslov ne morem prebrati: '+PR.err+'</div>';
+  if (!PR.rows) return '<div class="om">Berem zgodovino poslov …</div>';
+  const b=wiBook(), I=WI.mk?.I || curPrice(), now=new Date(), cur=now.getUTCFullYear()*12+now.getUTCMonth(), goal=b ? .02*b.eq : null;
+  const tbl=list=>'<table class="cst"><tr><th>Zapadlost</th><th>Neto BTC</th><th>Neto $</th><th>% equity</th><th>Do 2 %</th></tr>'+list.map(g=>{ const net=g.sold-g.bought-g.fee, gap=goal==null?null:goal-net;
+    return '<tr><td><b>'+PR_M[g.key%12]+' '+String(Math.floor(g.key/12)).slice(2)+'</b></td><td>'+net.toFixed(4)+'</td><td>'+usd(net*I)+'</td><td>'+(b?(net/b.eq*100).toFixed(1)+'%':'—')+'</td><td>'+(gap==null?'—':gap<=0?csDot('g'):usd(gap*I))+'</td></tr>' }).join('')+'</table>';
+  const next=PR.rows.filter(g=>g.key>=cur), past=PR.rows.filter(g=>g.key<cur).reverse().slice(0,12);
+  return '<div class="om"><b>Premija opcij po mesecu zapadlosti</b> (prodaje − nakupi − fee, tudi odprte)</div>'+tbl(next)+
+    (past.length?'<div class="om" style="margin-top:8px">Pretekli meseci</div>'+tbl(past):'')+
+    '<div class="om">Cilj 2 % je od trenutnega equityja, $ po trenutni ceni BTC. <b>Brez perpa in fundinga</b>, zato se razlikuje od bucketov v sheetu. '+PR.n+' poslov od '+new Date(PR.first||Date.now()).toLocaleDateString('sl-SI')+'.</div>';
+}
 // ob vsaki spremembi izračunaj sam (kratek zamik, da več klikov združi v en izračun)
 function wiSoon(){ clearTimeout(WI.timer); WI.timer=setTimeout(wiCalc, 600) }
 // strošek posega: odkup kratkih po asku, prodaja dolgih po bidu (perp nima premije)
@@ -1981,22 +2021,29 @@ function wiTop(r, base){
     '<div class="wigr">'+[['Δ delta',sg(m.delta,2)+' ₿',usg(m.delta*mk.I)],['Γ gamma',sg(m.gamma,3)+' ₿','na +1% cene'],['Vega',usg(m.vega),'na +1 točko IV'],['Θ theta',usg(m.theta),'na dan']]
       .map(g=>'<div><div class="om">'+g[0]+'</div><b>'+g[1]+'</b><div class="om">'+g[2]+'</div></div>').join('')+'</div>';
 }
+// kontrola: Deribitov MM za dejansko knjigo ob modelu za isto knjigo
+function wiCheck(b){
+  if (!b.auto || b.dmm==null || !WI.mk) return '';
+  const m=wiPM(WI.mk,b.eq,b.pos,0,0).ratio, d=Math.abs(m-b.dmm)*100, ok=d<=3;
+  return '<div class="om">'+csDot(ok?'g':'y')+'Deribit MM zdaj <b>'+Math.round(b.dmm*100)+'%</b> · model za isto knjigo <b>'+Math.round(m*100)+'%</b> · '+(ok?'se ujemata':'<b style="color:#ffb74d">razlika '+d.toFixed(0)+' točk – preveri v Position Builderju</b>')+'</div>';
+}
 function wiRender(){
   const p=$('#wiPanel'); if (!p) return; const b=wiBook(), st=p.scrollTop, sl=(p.querySelector('.wil')||{}).scrollTop||0;
-  let h='<div class="wih"><span class="wiviews"><button data-view="wi" class="'+(WI.view!=='cs'?'on':'')+'">Kaj če · MM</button><button data-view="cs" class="'+(WI.view==='cs'?'on':'')+'">🚦 Calli za prodajo</button></span><span class="wist">'+(WI.busy?'računam …':'')+'</span><span><button id="wiEdit">Knjiga</button><button id="wiX">✕</button></span></div>';
-  p.classList.toggle('cs', WI.view==='cs' && !!b && !p.dataset.edit);
+  let h='<div class="wih"><span class="wiviews"><button data-view="wi" class="'+(WI.view!=='cs'&&WI.view!=='pr'?'on':'')+'">Kaj če · MM</button><button data-view="cs" class="'+(WI.view==='cs'?'on':'')+'">🚦 Calli za prodajo</button><button data-view="pr" class="'+(WI.view==='pr'?'on':'')+'">📅 Premija</button></span><span class="wist">'+(WI.busy?'računam …':'')+'</span><span><button id="wiEdit">Knjiga</button><button id="wiX">✕</button></span></div>';
+  p.classList.toggle('cs', (WI.view==='cs'||WI.view==='pr') && !!b && !p.dataset.edit);
   p.classList.toggle('edit', !b || !!p.dataset.edit);
   if (!b || p.dataset.edit){
     h+=(drbKey()?'<div class="om">Deribit je povezan: equity in pozicije se berejo samodejno, ročni vnos se prepiše.</div>':'')+'<div class="om">Prilepi knjigo (ostane samo v tem brskalniku). Prva vrstica je equity v BTC, nato instrument in količina (perp v USD, minus = short).</div>'+
       '<textarea id="wiTa" rows="16" placeholder="EQUITY 0.5&#10;BTC-PERPETUAL 10000&#10;BTC-25JUN27-40000-P -1">'+wiText(b)+'</textarea>'+
       '<div><button id="wiSave" class="pri">Shrani</button>'+(POS.list.length?' <button id="wiDrb">Preberi pozicije iz Deribita</button>':'')+'</div>';
+  } else if (WI.view==='pr'){ h+=prHtml();
   } else if (WI.view==='cs'){ h+=csHtml();
   } else {
     const pos=WI.sim||b.pos, r=WI.res, c=wiCost(), age=(Date.now()-b.t)/36e5;
     h+='<div class="wib"><div class="wir'+(WI.busy?' old':'')+'">';
     if (WI.err) h+='<div class="wimsg">'+WI.err+'</div>';
     if (r){
-      h+=wiTop(r, WI.base);
+      h+=wiTop(r, WI.base)+wiCheck(b);
       h+='<div class="wiseg">DVOL šok '+[15,30,60].map(v=>'<button data-dv="'+v+'" class="'+(v===WI.dv?'on':'')+'">+'+v+'</button>').join('')+'</div>';
       h+='<table class="wig"><tr><th>Cena</th>'+WI_DV.map(v=>'<th>DVOL +'+v+'</th>').join('')+'</tr>'+WI_SH.map((s,i)=>'<tr class="'+(s===0?'now':'')+'"><th>'+(s>0?'+':'')+Math.round(s*100)+'% <b>'+kfmt(WI.mk.I*(1+s))+'</b></th>'+WI_DV.map(v=>{ const m=r.grid[v][i];
         return '<td class="'+wiCls(m)+'">'+wiMm(m)+'</td>' }).join('')+'</tr>').join('')+'</table>';
@@ -2012,7 +2059,7 @@ function wiRender(){
   p.innerHTML=h; p.scrollTop=st; { const l=p.querySelector('.wil'); if (l) l.scrollTop=sl }
   const q=s=>p.querySelector(s), on=(s,f)=>{ const e=q(s); if (e) e.onclick=f };
   on('#wiX', ()=>p.remove());
-  p.querySelectorAll('[data-view]').forEach(e=>e.onclick=()=>{ WI.view=e.dataset.view; p.dataset.edit=''; p.scrollTop=0; wiRender(); if (WI.view==='cs') csLoad() });
+  p.querySelectorAll('[data-view]').forEach(e=>e.onclick=()=>{ WI.view=e.dataset.view; p.dataset.edit=''; p.scrollTop=0; wiRender(); if (WI.view==='cs') csLoad(); if (WI.view==='pr') prLoad() });
   if (WI.view==='cs') csBind(p);
   on('#wiEdit', ()=>{ p.dataset.edit=p.dataset.edit?'':'1'; wiRender() });
   const save = nb => { LS.set('wiBook',nb); p.dataset.edit=''; WI.sim=null; WI.res=WI.base=null; wiRender(); wiCalc() };
@@ -2211,11 +2258,11 @@ function csBind(p){
 }
 async function csLoad(force){ if (!force && CS.d && Date.now()-CS.t<60000) return; try { await csData(); CS.err=null; CS.gr.clear() } catch(e){ CS.err='Napaka: '+(e.message||e) } if (WI.view==='cs') wiRender() }
 function wiOpen(){ let p=$('#wiPanel'); if (p){ p.remove(); return }
-  p=document.createElement('div'); p.id='wiPanel'; document.body.appendChild(p); wiRender(); wiCalc();
+  p=document.createElement('div'); p.id='wiPanel'; document.body.appendChild(p); wiRender(); wiCalc(); if (WI.view==='pr') prLoad();
   // dokler je okno odprto, se vsako minuto osveži (ne med tipkanjem ali urejanjem knjige)
   clearInterval(WI.auto); WI.auto=setInterval(()=>{ const w=$('#wiPanel'); if (!w){ clearInterval(WI.auto); return }
     if (!drbKey() || w.dataset.edit || w.contains(document.activeElement) && document.activeElement.matches('input,select,textarea')) return;
-    wiCalc(); if (WI.view==='cs') csLoad(true) }, 60000) }
+    wiCalc(); if (WI.view==='cs') csLoad(true); if (WI.view==='pr') prLoad() }, 60000) }
 reg({ name:'likvLine', totalStep:2, needDefaultPointFigure:false,
   createPointFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
     const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y;
