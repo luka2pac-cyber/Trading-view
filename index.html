@@ -204,6 +204,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #wiPanel .cst{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px}
 #wiPanel .cst th{color:#9598a1;font-weight:400;font-size:11px;text-align:right;padding:3px 4px;border-bottom:1px solid #2a2e39}
 #wiPanel .cst td{text-align:right;padding:5px 4px;border-bottom:1px solid #1e222d}
+#wiPanel .cst.prt td{font-size:16.3px;padding:6px 3px;white-space:nowrap}
 #wiPanel .cst th:first-child,#wiPanel .cst td:first-child{text-align:left}
 #wiPanel .cst tr[data-row]{cursor:pointer}#wiPanel .cst tr[data-row]:hover,#wiPanel .cst tr.open{background:#1e222d}
 #wiPanel .cst tr.r[data-row] td{color:#787b86}
@@ -1995,8 +1996,9 @@ function prHtml(){
   const b=wiBook(), I=WI.mk?.I || curPrice(), now=new Date(), cur=now.getUTCFullYear()*12+now.getUTCMonth(), goal=b ? .02*b.eq : null;
   const P=PR.perp, sg=v=>(v>=0?'+':'')+v.toFixed(4);
   const list=PR.rows.filter(g=>g.key>=cur);
-  const tbl='<table class="cst"><tr><th>Mesec</th><th>Neto BTC</th><th>Neto $</th><th>% equity</th><th>Do 2 %</th></tr>'+list.map(g=>{ const net=g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0), gap=goal==null?null:goal-net;
-    return '<tr><td><b>'+PR_M[g.key%12]+' '+String(Math.floor(g.key/12)).slice(2)+'</b></td><td>'+net.toFixed(4)+'</td><td>'+usd(net*I)+'</td><td>'+(b?(net/b.eq*100).toFixed(1)+'%':'—')+'</td><td>'+(gap==null?'—':gap<=0?csDot('g'):usd(gap*I))+'</td></tr>' }).join('')+'</table>';
+  const tbl='<table class="cst prt"><tr><th>Mesec</th><th>Neto BTC</th><th>Neto $</th><th>% equity</th><th>Do 2 %</th></tr>'+list.map(g=>{ const net=g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0), gap=goal==null?null:goal-net;
+    const col=gap==null?'':' style="color:'+(gap<=0?'#089981':'#f23645')+'"';   // pod ciljem 2 % rdeče, nad njim zeleno
+    return '<tr><td><b>'+PR_M[g.key%12]+' '+String(Math.floor(g.key/12)).slice(2)+'</b></td><td'+col+'>'+net.toFixed(4)+'</td><td'+col+'>'+usd(net*I)+'</td><td'+col+'>'+(b?(net/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+col+'>'+(gap==null?'—':gap<=0?csDot('g'):usd(gap*I))+'</td></tr>' }).join('')+'</table>';
   const c=list.find(g=>g.key===cur), opc=c ? c.sold-c.bought-c.fee : 0;
   return '<div class="om"><b>Po mesecih</b> (opcije po zapadlosti: prodaje − nakupi − fee, tudi odprte)</div>'+tbl+
     '<div class="om" style="margin-top:6px"><b>'+PR_M[cur%12]+':</b> opcije '+sg(opc)+' · perp '+sg(P.rpl)+' · funding '+sg(P.fund)+' ₿</div>'+
