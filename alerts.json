@@ -45,12 +45,12 @@
   {
    "id": "AUTDVR",
    "sym": "DVOL",
-   "price": 123,
+   "price": 125,
    "op": "above",
    "note": "AUTO 🔴 manj konservativno: DVOL, equity < MM zdaj – likvidacija pred vrati",
    "status": "active",
-   "created": 1797315193411,
-   "ref": 75.95
+   "created": 1797316093392,
+   "ref": 77.97
   },
   {
    "id": "1Y9U6U",
