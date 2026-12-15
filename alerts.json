@@ -15,12 +15,12 @@
   {
    "id": "AUTBTO",
    "sym": "BTCUSD",
-   "price": 42244,
+   "price": 42882,
    "op": "below",
    "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
    "status": "active",
-   "created": 1797325703327,
-   "ref": 44617.93
+   "created": 1797346093832,
+   "ref": 45000.13
   },
   {
    "id": "AUTDVO",
