@@ -54,6 +54,10 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #rstrip button.on{background:var(--hov);color:#fff}
 .wlTop{display:flex;align-items:center;padding:8px 8px 4px 12px;gap:4px}
 .wlTop b{flex:1;font-size:14px}
+.wlQ{padding:2px 8px 6px}
+#wlFilter{width:100%;box-sizing:border-box;height:30px;font-size:13px;padding:0 10px;border-radius:6px;border:1px solid #2a2e39;background:#131722;color:#d1d4dc;outline:none}
+#wlFilter:focus{border-color:#2962ff}
+#wl .row.fh,#wl .grp.fh{display:none}
 .wlh{display:grid;grid-template-columns:1fr 78px 62px;padding-left:40px!important;padding:6px 12px;color:var(--mute);font-size:12px;border-bottom:1px solid var(--line)}
 .wlList{overflow-y:auto;flex:1}
 .grp{padding:12px 12px 4px;color:var(--mute);font-size:11px;cursor:pointer}
@@ -279,6 +283,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
   #wl{background:#000!important;font-family:Roboto,-apple-system,"Segoe UI",system-ui,sans-serif}
   #wl .wlTop{padding:6px 10px 6px 8px;gap:6px;border-bottom:1px solid #1e1e1e;height:58px}
   #wl .wlTop>b,#wl .wlTop>#wlSearch{display:none}
+  #wl .wlQ{padding:8px 10px;border-bottom:1px solid #1e1e1e}
+  #wlFilter{height:42px;font-size:17px;border-radius:12px;background:#1a1a1a;border:1px solid #2a2a2a;color:#e6e6e6}
   #wlPills{flex:1;overflow-x:auto;gap:8px;scrollbar-width:none;align-items:center}
   #wlPills::-webkit-scrollbar{display:none}
   #wlPills button{flex:none;font-size:19px;font-weight:500;color:#8a8a8a;padding:7px 14px;border-radius:12px;background:transparent}
@@ -354,7 +360,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
   <div id="wl">
     <div class="wlTop"><button id="wlMenu" class="monly" title="Skupine" style="padding:6px"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="wlPills" class="monly"></div><b>Watchlist</b><button id="wlSearch" title="Poišči / dodaj simbol"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="wlEdit" title="Uredi watchlist (odstrani / premakni)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button></div>
     <div class="wlh"><span>Simbol</span><span style="text-align:right">Zadnja</span><span style="text-align:right">Spr. %</span></div>
-    <div class="wlList" id="wlList"></div>
+    <div class="wlQ"><input type="search" id="wlFilter" placeholder="Išči v watchlisti (ticker ali ime)" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div class="wlList" id="wlList"></div>
   </div>
   <div id="rstrip">
     <button id="wlBtn" class="on" title="Watchlist"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 12h8M8 15h5"/></svg></button>
@@ -1423,10 +1429,23 @@ function icoHtml(s){ let [bg,t] = ICOL[s.id] || [null, null];
   const light = /^#(e|f|d)/i.test(bg); return '<span class="ic" style="background:'+bg+';color:'+(light?'#111':'#fff')+'">'+esc(t)+'</span>' }
 function rowHtml(s, sub){ const live=(s.src==='deribit'||s.src==='bitstamp');
   return '<div class="row" data-id="'+esc(s.id)+'">'+icoHtml(s)+'<b><span class="sy">'+esc(s.id)+(live?'<span class="live" title="v živo"></span>':'')+'</span><small>'+esc(sub||s.name)+'</small></b><span class="n"></span><span class="a"></span><span class="p"></span><span class="x"></span></div>' }
+function wlFq(){ const i=document.getElementById('wlFilter'); return i?i.value.trim().toUpperCase():'' }
+function wlApplyFilter(){
+  const q=wlFq(), box=$('#wlList'); if (!box) return; let grp=null, n=0;
+  for (const el of box.children){
+    if (el.classList.contains('grp')){ if (grp) grp.classList.toggle('fh', !!q && !grp.dataset.any); grp=el; delete el.dataset.any; continue }
+    if (!el.classList.contains('row')) continue;
+    const hit = !q || el.textContent.toUpperCase().includes(q) || (el.dataset.id||'').toUpperCase().includes(q);
+    el.classList.toggle('fh', !hit); if (hit){ n++; if (grp) grp.dataset.any='1' } }
+  if (grp) grp.classList.toggle('fh', !!q && !grp.dataset.any);
+  return n }
+(function(){ const i=document.getElementById('wlFilter'); if (!i) return;
+  i.oninput=()=>{ renderWL() };
+  i.onkeydown=e=>{ if (e.key==='Enter'){ const r=[...document.querySelectorAll('#wlList .row')].find(x=>!x.classList.contains('fh')); if (r){ pick(r.dataset.id); i.blur() } else if (i.value.trim()) symbolSearch(i.value.trim()) } if (e.key==='Escape'){ i.value=''; renderWL() } } })();
 function renderWL(){
   let h = '';
   for (const g of WL){
-    const closed = state.closed.includes(g.group);
+    const closed = !wlFq() && state.closed.includes(g.group);
     h += '<div class="grp'+(closed?' closed':'')+'" data-g="'+esc(g.group)+'">'+esc(g.group.toUpperCase())+'</div>';
     if (closed) continue;
     g.items.forEach((it,ii)=>{ const s=SYM[it.id]; if (!s) return;
@@ -1440,7 +1459,7 @@ function renderWL(){
   box.querySelectorAll('.row').forEach(r=>{ paintRow(r.dataset.id); r.onpointerdown=e=>wlDragStart(e, r); r.onclick=e=>{ if (wlDragged){ wlDragged=false; return } const b=e.target.closest('.ed button'); if (b){ e.stopPropagation(); wlAct(r.dataset.id, b.dataset.a); return } if (!wlEdit) pick(r.dataset.id) };
     r.oncontextmenu=e=>{ const id=r.dataset.id; if (!LS.get('customSyms',[]).includes(id)) return; e.preventDefault(); LS.set('customSyms', LS.get('customSyms',[]).filter(x=>x!==id)); renderWL() } });
   box.querySelectorAll('.grp[data-g]').forEach(g=>g.onclick=()=>{ const n=g.dataset.g; if(!n) return; state.closed = state.closed.includes(n)?state.closed.filter(x=>x!==n):[...state.closed,n]; LS.set('closedGroups',state.closed); renderWL() });
-  markSel();
+  markSel(); wlApplyFilter();
   const pills=$('#wlPills'); if (pills){ pills.innerHTML = WL.map((g,i)=>'<button data-gi="'+i+'"'+(i===0?' class="on"':'')+'>'+esc(g.group)+'</button>').join('');
     pills.onclick = e => { const b=e.target.closest('[data-gi]'); if (!b) return; pills.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
       const gEl=[...document.querySelectorAll('#wlList .grp')][+b.dataset.gi]; if (gEl) $('#wlList').scrollTo({top:gEl.offsetTop-$('#wlList').offsetTop, behavior:'smooth'}) } }
