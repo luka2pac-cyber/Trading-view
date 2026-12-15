@@ -1851,7 +1851,7 @@ function posDialog(){
 const RSI_OFF=['RSI','RSIMFI'];
 function rsiSync(){ for (const o of state.inds){ if (!RSI_OFF.includes(o.name)) continue; const has=chart.getIndicators({name:o.name}).length>0;
   if (state.sym===OPT_SYM){ if (has) rmInd(o.name) } else if (!has) addInd(o) } }
-const WI={dv:LS.get('wiDv',30), sim:null, mk:null, res:null, busy:false, lines:[]};
+const WI={dv:LS.get('wiDv',30), sim:null, mem:{}, mk:null, res:null, busy:false, lines:[]};
 const WI_DV=[0,15,30,60], WI_SH=[0.5,0.4,0.3,0.2,0.1,0,-0.1,-0.2,-0.3,-0.4], WI_0=WI_SH.indexOf(0), WI_M30=WI_SH.indexOf(-0.3);
 const wiBook = () => LS.get('wiBook', null); // samo v tem brskalniku
 function wiParse(txt){ const pos={}; let eq=null; for (const l of txt.split('\n')){ const p=l.trim().split(/\s+/); if (p.length<2) continue; const n=p[0].toUpperCase(), v=parseFloat(p[1].replace(',','.')); if (!isFinite(v)) continue;
@@ -1943,7 +1943,7 @@ async function wiSync(){
     if (!(acc.equity>0)) throw new Error('ni equityja');
     const pos={}; for (const x of [...POS.fut.filter(x=>!x.lin), ...POS.list.filter(x=>!x.lin)]) pos[x.instrument_name]=x.size;
     const key=o=>JSON.stringify(Object.entries(o||{}).sort()), old=wiBook();
-    if (WI.sim && old && key(old.pos)!==key(pos)){ WI.sim=null; toast('Pozicije na Deribitu so se spremenile – simulacija ponastavljena') }
+    if (WI.sim && old && key(old.pos)!==key(pos)){ WI.sim=null; WI.mem={}; toast('Pozicije na Deribitu so se spremenile – simulacija ponastavljena') }
     const dmm=acc.maintenance_margin>=0 && acc.margin_balance>0 ? acc.maintenance_margin/acc.margin_balance : null;
     LS.set('wiBook',{eq:Math.round(acc.equity*1e4)/1e4, pos, t:Date.now(), auto:true, dmm}); WI.syncT=Date.now(); WI.syncErr=null;
   } catch(e){ WI.syncErr=(e&&(e.message||e.code))||'napaka' }
@@ -2047,7 +2047,7 @@ function wiCost(){ const b=wiBook(); if (!b || !WI.sim || !WI.mk) return null; l
   for (const n of wiKeys(b)){ const a=b.pos[n]||0, d=(WI.sim[n]??a)-a; if (Math.abs(d)<1e-9) continue; ch=true; if (n==='BTC-PERPETUAL') continue;
     const o=WI.mk.opt.get(n), p=o && (d>0 ? o.ask_price : o.bid_price); if (p==null){ na=true; continue } c+=d*p }
   return ch ? {c, na} : null }
-const wiKeys = b => [...new Set([...Object.keys(b.pos), ...Object.keys(WI.sim||{})])];
+const wiKeys = b => [...new Set([...Object.keys(b.pos), ...Object.keys(WI.sim||{}), ...Object.keys(WI.mem||{})])];
 // obrazec "Dodaj pozicijo" (samo simulacija) s ceno, break-even, max in Greeks
 function wiForm(){
   const mk=WI.mk; if (!mk) return '';
@@ -2127,7 +2127,7 @@ function wiRender(){
       if (r.miss.length) h+='<div class="wimsg">Ni več na Deribitu (poteklo?): '+r.miss.join(', ')+'</div>';
     }
     h+='<div class="om">Formula iz Deribit Position Builderja (S:PM). DVOL +30 = vsem opcijam +30 točk IV, tako kot drsnik Volatility.<br>Knjiga '+new Date(b.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · equity '+b.eq+' ₿'+wiSrc(b)+(age>12?' · <b style="color:#ffb74d">preveri, ali še drži</b>':'')+'</div></div>';
-    h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][WI_0])+'">'+wiMm(r.grid[0][WI_0])+'</b> · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][WI_0])+'">'+wiMm(r.grid[WI.dv][WI_0])+'</b> · −30% <b class="'+wiCls(r.grid[0][WI_M30])+'">'+wiMm(r.grid[0][WI_M30])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+' <button id="wiToAdd" class="'+(WI.addOpen?'on':'')+'">'+(WI.addOpen?'− Zapri obrazec':'+ Dodaj pozicijo')+'</button></div>'+(WI.addOpen?wiForm():'');
+    h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][WI_0])+'">'+wiMm(r.grid[0][WI_0])+'</b> · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][WI_0])+'">'+wiMm(r.grid[WI.dv][WI_0])+'</b> · −30% <b class="'+wiCls(r.grid[0][WI_M30])+'">'+wiMm(r.grid[0][WI_M30])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : Object.keys(WI.mem).some(n=>b.pos[n]==null) ? '<span class="om">Dodane pozicije so odkljukane.</span> <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+' <button id="wiToAdd" class="'+(WI.addOpen?'on':'')+'">'+(WI.addOpen?'− Zapri obrazec':'+ Dodaj pozicijo')+'</button></div>'+(WI.addOpen?wiForm():'');
     for (const [title,f] of [['Perp',n=>n==='BTC-PERPETUAL'],['Puti',n=>n.endsWith('-P')],['Calli',n=>n.endsWith('-C')]]){
       const list=wiKeys(b).filter(f).sort((x,y)=>(expTs(x.split('-')[1])||0)-(expTs(y.split('-')[1])||0) || +x.split('-')[2]- +y.split('-')[2]); if (!list.length) continue;
       h+='<div class="wisec">'+title+'</div>'+list.map(n=>{ const a=b.pos[n], q=pos[n]??a??0; return '<div class="wip'+(q!==a?' ch':'')+'"><label><input type="checkbox" data-n="'+n+'"'+(q?' checked':'')+'><span>'+wiName(n)+(a==null?' <em>+</em>':'')+'</span></label><input type="number" step="'+(n==='BTC-PERPETUAL'?1000:0.1)+'" data-q="'+n+'" value="'+q+'"></div>' }).join('') }
@@ -2139,20 +2139,21 @@ function wiRender(){
   p.querySelectorAll('[data-view]').forEach(e=>e.onclick=()=>{ WI.view=e.dataset.view; p.dataset.edit=''; p.scrollTop=0; wiRender(); if (WI.view==='cs') csLoad(); if (WI.view==='pr') prLoad() });
   if (WI.view==='cs') csBind(p);
   on('#wiEdit', ()=>{ p.dataset.edit=p.dataset.edit?'':'1'; wiRender() });
-  const save = nb => { LS.set('wiBook',nb); p.dataset.edit=''; WI.sim=null; WI.res=WI.base=null; wiRender(); wiCalc() };
+  const save = nb => { LS.set('wiBook',nb); p.dataset.edit=''; WI.sim=null; WI.mem={}; WI.res=WI.base=null; wiRender(); wiCalc() };
   on('#wiSave', ()=>{ const nb=wiParse(q('#wiTa').value); if (!nb){ toast('Manjka EQUITY ali pozicije'); return } save(nb) });
   on('#wiDrb', ()=>{ const pos={}; for (const x of [...POS.fut.filter(x=>!x.lin), ...POS.list.filter(x=>!x.lin)]) pos[x.instrument_name]=x.size;
     const eq=parseFloat((q('#wiTa').value.match(/EQUITY\s+([\d.,]+)/i)||[])[1]?.replace(',','.')); if (!(eq>0)){ toast('Najprej vpiši vrstico EQUITY'); return } save({eq,pos,t:Date.now()}) });
   on('#wiToAdd', ()=>{ WI.addOpen=!WI.addOpen; wiRender() });
-  on('#wiReset', ()=>{ WI.sim=null; wiRender(); wiCalc() });
+  on('#wiReset', ()=>{ WI.sim=null; WI.mem={}; wiRender(); wiCalc() });
   p.querySelectorAll('[data-dv]').forEach(e=>e.onclick=()=>{ WI.dv=+e.dataset.dv; LS.set('wiDv',WI.dv); wiCalc() });
-  const set=(n,v)=>{ WI.sim=WI.sim||{...b.pos}; if (!v && b.pos[n]==null) delete WI.sim[n]; else WI.sim[n]=v;
+  const set=(n,v)=>{ WI.sim=WI.sim||{...b.pos}; WI.sim[n]=v;
     if (wiKeys(b).every(k=>(WI.sim[k]??0)===(b.pos[k]??0))) WI.sim=null; wiRender(); wiSoon() };
   p.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{ const k=e.dataset.f; WI.form[k]=k==='side'?+e.dataset.v:e.dataset.v; if (k==='cp') WI.form.k=null; wiRender() });
   p.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{ const k=e.dataset.s; WI.form[k]=k==='exp'?e.value:Math.abs(parseFloat(e.value))||(k==='q'?1:null); wiRender() });
-  on('#wiAdd', ()=>{ const n=q('#wiAdd').dataset.n, cur=(WI.sim?WI.sim[n]:b.pos[n])??0; set(n, Math.round((cur+WI.form.side*WI.form.q)*1000)/1000); toast('Dodano v simulacijo') });
-  p.querySelectorAll('input[data-n]').forEach(e=>e.onchange=()=>set(e.dataset.n, e.checked ? b.pos[e.dataset.n]||0 : 0));
-  p.querySelectorAll('input[data-q]').forEach(e=>e.onchange=()=>set(e.dataset.q, parseFloat(e.value)||0));
+  on('#wiAdd', ()=>{ const n=q('#wiAdd').dataset.n, cur=(WI.sim?WI.sim[n]:b.pos[n])??0; const v=Math.round((cur+WI.form.side*WI.form.q)*1000)/1000; if (v) WI.mem[n]=v; set(n, v); toast('Dodano v simulacijo') });
+  p.querySelectorAll('input[data-n]').forEach(e=>e.onchange=()=>{ const n=e.dataset.n, cur=(WI.sim||b.pos)[n]??b.pos[n]??0;
+    if (e.checked) set(n, WI.mem[n] ?? b.pos[n] ?? 0); else { if (cur) WI.mem[n]=cur; else if (WI.mem[n]==null && b.pos[n]==null) WI.mem[n]=0; set(n, 0) } });
+  p.querySelectorAll('input[data-q]').forEach(e=>e.onchange=()=>{ const n=e.dataset.q, v=parseFloat(e.value)||0; if (v) WI.mem[n]=v; else if (b.pos[n]==null && WI.mem[n]==null) WI.mem[n]=0; set(n, v) });
 }
 // ---------- Calli za prodajo: Lukova pravila (tedenski 2/3 DTE, vikend, do 21 DTE, 30+ DTE) ----------
 const CS={tab:null, exp:{}, open:null, d:null, rows:null, t:0, gr:new Map()};
@@ -2329,9 +2330,9 @@ function csBind(p){
   p.querySelectorAll('[data-ex]').forEach(e=>e.onclick=()=>{ CS.exp[CS.tab]=e.dataset.ex; CS.open=null; wiRender() });
   p.querySelectorAll('tr[data-row]').forEach(e=>e.onclick=async()=>{ const n=e.dataset.row; CS.open=CS.open===n?null:n; wiRender();
     if (CS.open && !CS.gr.has(n)){ try { CS.gr.set(n, await rpc('public/ticker',{instrument_name:n})); wiRender() } catch(err){} } });
-  p.querySelectorAll('[data-sim]').forEach(e=>e.onclick=()=>{ const n=e.dataset.sim, b=wiBook(); WI.sim=WI.sim||{...b.pos}; WI.sim[n]=(WI.sim[n]||0)-1; WI.view='wi'; wiRender(); wiCalc(); toast('Dodano v simulacijo') });
+  p.querySelectorAll('[data-sim]').forEach(e=>e.onclick=()=>{ const n=e.dataset.sim, b=wiBook(); WI.sim=WI.sim||{...b.pos}; WI.sim[n]=(WI.sim[n]||0)-1; if (WI.sim[n]) WI.mem[n]=WI.sim[n]; WI.view='wi'; wiRender(); wiCalc(); toast('Dodano v simulacijo') });
   const inp=p.querySelector('#csRes'); if (inp) inp.onchange=()=>{ LS.set('csResDv', parseFloat(inp.value)||60); wiRender() };
-  const rs=p.querySelector('#csReset'); if (rs) rs.onclick=()=>{ WI.sim=null; wiRender(); wiCalc() };
+  const rs=p.querySelector('#csReset'); if (rs) rs.onclick=()=>{ WI.sim=null; WI.mem={}; wiRender(); wiCalc() };
 }
 async function csLoad(force){ if (!force && CS.d && Date.now()-CS.t<60000) return; try { await csData(); CS.err=null; CS.gr.clear() } catch(e){ CS.err='Napaka: '+(e.message||e) } if (WI.view==='cs') wiRender() }
 function wiOpen(){ let p=$('#wiPanel'); if (p){ p.remove(); return }
