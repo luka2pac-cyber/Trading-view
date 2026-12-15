@@ -71,6 +71,16 @@
    "status": "active",
    "created": 1796895295719,
    "ref": 47657.24
+  },
+  {
+   "id": "O7HLC0",
+   "sym": "NFLX",
+   "price": 40,
+   "op": "below",
+   "note": "NFLX: vstop šele pod $40 (CSP/nakup). Pass nad tem.",
+   "status": "active",
+   "created": 1797327308848,
+   "ref": 59.51
   }
  ],
  "bot": "luka_charts_alarm_bot"
