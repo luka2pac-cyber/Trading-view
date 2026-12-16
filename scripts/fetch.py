@@ -19,6 +19,19 @@ def fname(sid):
     return re.sub(r"[^A-Za-z0-9._-]", "_", sid)
 
 
+def clean_ext(d, max_wick=0.005):
+    """Yahoo v pre/post-market svečah (Volume 0) pogosto vrne napačne konice (npr. SPY high 730 / low 642 pri ceni 689).
+    Pri takih svečah high/low omejimo na max_wick (0,5 %) nad/pod telesom (open/close); redne seje (Volume>0) ostanejo nedotaknjene."""
+    if "Volume" not in d:
+        return d
+    d = d.copy()
+    ext = d["Volume"].fillna(0) <= 0
+    top, bot = d[["Open", "Close"]].max(axis=1), d[["Open", "Close"]].min(axis=1)
+    d.loc[ext, "High"] = pd.concat([d["High"], top * (1 + max_wick)], axis=1).min(axis=1)[ext]
+    d.loc[ext, "Low"] = pd.concat([d["Low"], bot * (1 - max_wick)], axis=1).max(axis=1)[ext]
+    return d
+
+
 def download(tickers, interval, prepost=False):
     """Vrne {ticker: DataFrame} (samo neprazne). prepost=True: z US pre/post-market svečami (kot TV podaljšane seje)."""
     out = {}
@@ -49,6 +62,8 @@ def download(tickers, interval, prepost=False):
                 d.loc[nc.notna(), "Close"] = nc[nc.notna()]
                 d["High"] = d[["High", "Open", "Close"]].max(axis=1)
                 d["Low"] = d[["Low", "Open", "Close"]].min(axis=1)
+            if prepost and interval != "1d" and not d.empty:
+                d = clean_ext(d)
             if not d.empty:
                 out[t] = d
         time.sleep(1)
