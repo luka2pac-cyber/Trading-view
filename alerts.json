@@ -25,22 +25,22 @@
   {
    "id": "AUTBTR",
    "sym": "BTCUSD",
-   "price": 36993,
+   "price": 35783,
    "op": "below",
    "note": "AUTO 🔴 manj konservativno: BTC, equity < MM zdaj – likvidacija pred vrati",
    "status": "active",
-   "created": 1797509891259,
-   "ref": 45702.68
+   "created": 1797510194493,
+   "ref": 45733.35
   },
   {
    "id": "AUTDVR",
    "sym": "DVOL",
-   "price": 88.99,
+   "price": 109,
    "op": "above",
    "note": "AUTO 🔴 manj konservativno: DVOL, equity < MM zdaj – likvidacija pred vrati",
    "status": "active",
-   "created": 1797509762811,
-   "ref": 66.76
+   "created": 1797510194493,
+   "ref": 66.8
   },
   {
    "id": "1Y9U6U",
