@@ -25,12 +25,12 @@
   {
    "id": "AUTBTR",
    "sym": "BTCUSD",
-   "price": 37186,
+   "price": 36993,
    "op": "below",
    "note": "AUTO 🔴 manj konservativno: BTC, equity < MM zdaj – likvidacija pred vrati",
    "status": "active",
-   "created": 1797509877269,
-   "ref": 45701.05
+   "created": 1797509891259,
+   "ref": 45702.68
   },
   {
    "id": "AUTDVR",
