@@ -2023,24 +2023,24 @@ function prHtml(){
   if (!drbKey()) return '<div class="wimsg">Najprej poveži Deribit (samo branje).</div>';
   if (!PR.rows) return PR.err ? '<div class="wimsg">Zgodovine poslov ne morem prebrati: '+PR.err+' – čez minuto poskusim znova.</div>' : '<div class="om">Berem zgodovino poslov …</div>';
   const staro=PR.err ? '<div class="wimsg">Deribit ne odgovarja ('+PR.err+') – podatki od '+new Date(PR.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'</div>' : '';
-  const b=wiBook(), I=WI.mk?.I || curPrice(), now=new Date(), cur=now.getUTCFullYear()*12+now.getUTCMonth(), goal=b ? .02*b.eq : null;
+  const b=wiBook(), I=WI.mk?.I || curPrice(), now=new Date(), cur=now.getUTCFullYear()*12+now.getUTCMonth();
   const P=PR.perp, sg=v=>(v>=0?'+':'')+v.toFixed(4);
   const list=PR.rows.filter(g=>g.key>=cur);
-  const tbl='<table class="cst prt"><tr><th>Mesec</th><th>Neto BTC</th><th>% equity</th><th>Do 2 %</th><th>Neto $</th></tr>'+list.map(g=>{ const net=g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0), gap=goal==null?null:goal-net;
-    const col=gap==null?'':' style="color:'+(gap<=0?'#089981':net>0?'#f5c02a':'#f23645')+'"';   // cilj 2 % dosežen zeleno, donos pozitiven a pod ciljem rumeno, sicer rdeče
-    return '<tr><td><b>'+PR_M[g.key%12]+' '+String(Math.floor(g.key/12)).slice(2)+'</b></td><td'+col+'>'+net.toFixed(4)+'</td><td'+col+'>'+(b?(net/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+col+'>'+(gap==null?'—':gap<=0?'+'+usd(-gap*I):usd(gap*I))+'</td><td'+col+'>'+usd(net*I)+'</td></tr>' }).join('')+'</table>';
-  // letni ROI fwd: vse zapadlosti v letu (že prodano), cilj = 12 × 2 % trenutnega equityja
+  const tbl='<table class="cst prt"><tr><th>Mesec</th><th>Neto BTC</th><th>ROI %</th><th>Neto $</th></tr>'+list.map(g=>{ const net=g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0);
+    const col=' style="color:'+(net>0?'#089981':'#f23645')+'"';   // pozitiven donos zeleno, sicer rdeče
+    return '<tr><td><b>'+PR_M[g.key%12]+' '+String(Math.floor(g.key/12)).slice(2)+'</b></td><td'+col+'>'+net.toFixed(4)+'</td><td'+col+'>'+(b?(net/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+col+'>'+usd(net*I)+'</td></tr>' }).join('')+'</table>';
+  // skupni letni ROI fwd: vse zapadlosti v letu (že prodano)
   const Y=Math.max(2027, now.getUTCFullYear()), yr=PR.rows.filter(g=>Math.floor(g.key/12)===Y);
-  const yNet=yr.reduce((a,g)=>a+g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0),0), yGap=goal==null?null:12*goal-yNet;
-  const yCol=yGap==null?'':' style="color:'+(yGap<=0?'#089981':yNet>0?'#f5c02a':'#f23645')+'"';
-  const ytbl='<div class="om" style="margin-top:6px"><b>Letni ROI fwd '+Y+'</b> (že prodane zapadlosti v '+Y+')</div><table class="cst prt"><tr><th>Leto</th><th>Neto BTC</th><th>ROI</th><th>Do 24 %</th><th>Neto $</th></tr><tr><td><b>'+Y+'</b></td><td'+yCol+'>'+yNet.toFixed(4)+'</td><td'+yCol+'>'+(b?(yNet/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+yCol+'>'+(yGap==null?'—':yGap<=0?'+'+usd(-yGap*I):usd(yGap*I))+'</td><td'+yCol+'>'+usd(yNet*I)+'</td></tr></table>';
+  const yNet=yr.reduce((a,g)=>a+g.sold-g.bought-g.fee+(g.key===cur?P.rpl+P.fund:0),0);
+  const yCol=' style="color:'+(yNet>0?'#089981':'#f23645')+'"';
+  const ytbl='<div class="om" style="margin-top:6px"><b>Skupni letni ROI '+Y+'</b> (že prodane zapadlosti v '+Y+')</div><table class="cst prt"><tr><th>Leto</th><th>Neto BTC</th><th>ROI %</th><th>Neto $</th></tr><tr><td><b>'+Y+'</b></td><td'+yCol+'>'+yNet.toFixed(4)+'</td><td'+yCol+'>'+(b?(yNet/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+yCol+'>'+usd(yNet*I)+'</td></tr></table>';
   const c=list.find(g=>g.key===cur), opc=c ? c.sold-c.bought-c.fee : 0;
   const age=Date.now()-PR.t, fresh=age<6*60000, ts=new Date(PR.t).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const stamp='<div style="margin:2px 0 8px;padding:6px 8px;border-radius:4px;font-size:15px;font-weight:700;background:'+(fresh?'rgba(8,153,129,.18)':'rgba(255,183,77,.2)')+';color:'+(fresh?'#089981':'#ffb74d')+'">'+(fresh?'✓ Osveženo ob ':'⚠ Podatki od ')+ts+' <span style="font-weight:400">('+(age<60000?'pred '+Math.round(age/1000)+' s':'pred '+Math.round(age/60000)+' min')+')</span>'+(PR.busy?' · <span style="color:#ffb74d">osvežujem …</span>':'')+'</div>';
   return stamp+staro+'<div class="om"><b>Po mesecih</b> (opcije po zapadlosti: prodaje − nakupi − fee, tudi odprte)</div>'+tbl+ytbl+
     '<div class="om" style="margin-top:6px"><b>'+PR_M[cur%12]+':</b> opcije '+sg(opc)+' · perp '+sg(P.rpl)+' · funding '+sg(P.fund)+' ₿</div>'+
     (P.ok?'':'<div class="om"><b style="color:#ffb74d">Pozor: pozicija perpa iz zgodovine se ne ujema z Deribitovo – znesek perpa preveri.</b></div>')+
-    '<div class="om">Perp = realizirano ta mesec od povprečne vstopne cene (minus fee), funding iz transaction loga; odprt perp ni štet. Cilj 2 % je od trenutnega equityja, $ po trenutni ceni BTC.</div>';
+    '<div class="om">Perp = realizirano ta mesec od povprečne vstopne cene (minus fee), funding iz transaction loga; odprt perp ni štet. ROI % = neto BTC ÷ trenutni equity, $ po trenutni ceni BTC.</div>';
 }
 // ob vsaki spremembi izračunaj sam (kratek zamik, da več klikov združi v en izračun)
 function wiSoon(){ clearTimeout(WI.timer); WI.timer=setTimeout(wiCalc, 600) }
