@@ -1993,7 +1993,7 @@ async function prLoad(force){
   // zadnji uspešno prebrani podatki se pokažejo takoj, sveži pridejo v ozadju
   const old=LS.get('prCache', null); if (!PR.rows && old && old.id===k.id){ Object.assign(PR, {rows:old.rows, perp:old.perp, t:old.t}); if (WI.view==='pr') wiRender() }
   if (PR.busy || (!force && PR.rows && Date.now()-PR.t<300000)) return;
-  PR.busy=true; PR.err=null;
+  PR.busy=true; PR.err=null; if (WI.view==='pr') wiRender();
   try {
     const a=await prRpc('public/auth',{grant_type:'client_credentials', client_id:k.id, client_secret:k.secret});
     const seen=new Map();
@@ -2035,7 +2035,9 @@ function prHtml(){
   const yCol=yGap==null?'':' style="color:'+(yGap<=0?'#089981':yNet>0?'#f5c02a':'#f23645')+'"';
   const ytbl='<div class="om" style="margin-top:6px"><b>Letni ROI fwd '+Y+'</b> (že prodane zapadlosti v '+Y+')</div><table class="cst prt"><tr><th>Leto</th><th>Neto BTC</th><th>ROI</th><th>Do 24 %</th><th>Neto $</th></tr><tr><td><b>'+Y+'</b></td><td'+yCol+'>'+yNet.toFixed(4)+'</td><td'+yCol+'>'+(b?(yNet/b.eq*100).toFixed(1)+'%':'—')+'</td><td'+yCol+'>'+(yGap==null?'—':yGap<=0?'+'+usd(-yGap*I):usd(yGap*I))+'</td><td'+yCol+'>'+usd(yNet*I)+'</td></tr></table>';
   const c=list.find(g=>g.key===cur), opc=c ? c.sold-c.bought-c.fee : 0;
-  return staro+'<div class="om"><b>Po mesecih</b> (opcije po zapadlosti: prodaje − nakupi − fee, tudi odprte)</div>'+tbl+ytbl+
+  const age=Date.now()-PR.t, fresh=age<6*60000, ts=new Date(PR.t).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const stamp='<div style="margin:2px 0 8px;padding:6px 8px;border-radius:4px;font-size:15px;font-weight:700;background:'+(fresh?'rgba(8,153,129,.18)':'rgba(255,183,77,.2)')+';color:'+(fresh?'#089981':'#ffb74d')+'">'+(fresh?'✓ Osveženo ob ':'⚠ Podatki od ')+ts+' <span style="font-weight:400">('+(age<60000?'pred '+Math.round(age/1000)+' s':'pred '+Math.round(age/60000)+' min')+')</span>'+(PR.busy?' · <span style="color:#ffb74d">osvežujem …</span>':'')+'</div>';
+  return stamp+staro+'<div class="om"><b>Po mesecih</b> (opcije po zapadlosti: prodaje − nakupi − fee, tudi odprte)</div>'+tbl+ytbl+
     '<div class="om" style="margin-top:6px"><b>'+PR_M[cur%12]+':</b> opcije '+sg(opc)+' · perp '+sg(P.rpl)+' · funding '+sg(P.fund)+' ₿</div>'+
     (P.ok?'':'<div class="om"><b style="color:#ffb74d">Pozor: pozicija perpa iz zgodovine se ne ujema z Deribitovo – znesek perpa preveri.</b></div>')+
     '<div class="om">Perp = realizirano ta mesec od povprečne vstopne cene (minus fee), funding iz transaction loga; odprt perp ni štet. Cilj 2 % je od trenutnega equityja, $ po trenutni ceni BTC.</div>';
