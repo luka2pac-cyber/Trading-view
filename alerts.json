@@ -3,44 +3,44 @@
  "tg_offset": 926652564,
  "alerts": [
   {
-   "id": "AUTBTO",
-   "sym": "BTCUSD",
-   "price": 39624,
-   "op": "below",
-   "note": "AUTO 🟠 konservativno: BTC meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
+   "id": "AUTMMR",
+   "sym": "MM",
+   "price": 75,
+   "op": "above",
+   "note": "AUTO 🔴 dejanski Deribit MM – ukrepaj zdaj: dodaj USDC",
    "status": "active",
-   "created": 1797937093532,
-   "ref": 45527.83
+   "created": 1797938870787,
+   "ref": 34.2
+  },
+  {
+   "id": "AUTMMO",
+   "sym": "MM",
+   "price": 60,
+   "op": "above",
+   "note": "AUTO 🟠 dejanski Deribit MM – nič novih prodaj, pripravi USDC",
+   "status": "active",
+   "created": 1797938870787,
+   "ref": 34.2
   },
   {
    "id": "AUTDVO",
    "sym": "DVOL",
-   "price": 96,
+   "price": 83,
    "op": "above",
-   "note": "AUTO 🟠 konservativno: DVOL meja (MM 1,6× > 75 %) – preveri MM v Position Builderju (zaščita / JUN put)",
+   "note": "AUTO 🟠 pri tej ceni BTC bo MM ~60 % – nič novih prodaj, pripravi USDC (likvidacija po modelu pri DVOL ~94)",
    "status": "active",
-   "created": 1797937093532,
-   "ref": 65.32
-  },
-  {
-   "id": "AUTBTR",
-   "sym": "BTCUSD",
-   "price": 38506,
-   "op": "below",
-   "note": "AUTO 🔴 manj konservativno: BTC, equity < MM zdaj – likvidacija pred vrati",
-   "status": "active",
-   "created": 1797936793452,
-   "ref": 45570.09
+   "created": 1797938870787,
+   "ref": 65.56
   },
   {
    "id": "AUTDVR",
    "sym": "DVOL",
-   "price": 125,
+   "price": 88,
    "op": "above",
-   "note": "AUTO 🔴 manj konservativno: DVOL, equity < MM zdaj – likvidacija pred vrati",
+   "note": "AUTO 🔴 pri tej ceni BTC bo MM ~75 % – ukrepaj zdaj: dodaj USDC (likvidacija po modelu pri DVOL ~94)",
    "status": "active",
-   "created": 1797937093532,
-   "ref": 65.32
+   "created": 1797938870787,
+   "ref": 65.56
   },
   {
    "id": "1Y9U6U",
@@ -93,5 +93,9 @@
    "ref": 66.75
   }
  ],
- "bot": "luka_charts_alarm_bot"
+ "bot": "luka_charts_alarm_bot",
+ "mm": {
+  "v": 34.2,
+  "t": 1797938870787
+ }
 }
