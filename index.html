@@ -2372,13 +2372,13 @@ function csBind(p){
   p.querySelectorAll('[data-set]').forEach(e=>e.onclick=()=>{ LS.set('csSet',e.dataset.set); CS.open=null; wiRender() });
   p.querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>{ CS.tab=e.dataset.tab; CS.open=null; wiRender() });
   p.querySelectorAll('[data-ex]').forEach(e=>e.onclick=()=>{ CS.exp[CS.tab]=e.dataset.ex; CS.open=null; wiRender() });
-  p.querySelectorAll('tr[data-row]').forEach(e=>e.onclick=async()=>{ const n=e.dataset.row; CS.open=CS.open===n?null:n; wiRender();
-    if (CS.open && !CS.gr.has(n)){ try { CS.gr.set(n, await rpc('public/ticker',{instrument_name:n})); wiRender() } catch(err){} } });
+  p.querySelectorAll('tr[data-row]').forEach(e=>e.onclick=async()=>{ const n=e.dataset.row; CS.open=CS.open===n?null:n; wiRender(); csGreeks() });
   p.querySelectorAll('[data-sim]').forEach(e=>e.onclick=()=>{ const n=e.dataset.sim, b=wiBook(); WI.sim=WI.sim||{...b.pos}; WI.sim[n]=(WI.sim[n]||0)-1; if (WI.sim[n]) WI.mem[n]=WI.sim[n]; WI.view='wi'; wiRender(); wiCalc(); toast('Dodano v simulacijo') });
   const inp=p.querySelector('#csRes'); if (inp) inp.onchange=()=>{ LS.set('csResDv', parseFloat(inp.value)||60); wiRender() };
   const rs=p.querySelector('#csReset'); if (rs) rs.onclick=()=>{ WI.sim=null; WI.mem={}; wiRender(); wiCalc() };
 }
-async function csLoad(force){ if (!force && CS.d && Date.now()-CS.t<60000) return; try { await csData(); CS.err=null; CS.gr.clear() } catch(e){ CS.err='Napaka: '+(e.message||e) } if (WI.view==='cs') wiRender() }
+async function csGreeks(){ const n=CS.open; if (!n || CS.gr.has(n)) return; try { CS.gr.set(n, await rpc('public/ticker',{instrument_name:n})); if (WI.view==='cs') wiRender() } catch(e){} }
+async function csLoad(force){ if (!force && CS.d && Date.now()-CS.t<60000) return; try { await csData(); CS.err=null; CS.gr.clear(); csGreeks() } catch(e){ CS.err='Napaka: '+(e.message||e) } if (WI.view==='cs') wiRender() }
 function wiOpen(){ let p=$('#wiPanel'); if (p){ p.remove(); return }
   p=document.createElement('div'); p.id='wiPanel'; document.body.appendChild(p); wiRender(); wiCalc(); if (WI.view==='pr') prLoad();
   // dokler je okno odprto, se vsako minuto osveži (ne med tipkanjem ali urejanjem knjige)
