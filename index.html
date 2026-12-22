@@ -1950,7 +1950,7 @@ async function wiCalc(){
     const res={grid:{}, elp:{}, miss:Object.keys(pos).filter(n=>n!=='BTC-PERPETUAL' && !wiO(mk,n))};
     for (const dv of WI_DV){ res.grid[dv]=WI_SH.map(sh=>wiPM(mk,wiA(b),pos,dv,sh).ratio);
       if (dv===0 || dv===WI.dv) res.elp[dv]=wiElp(mk,wiA(b),pos,dv) }
-    res.met=wiMet(mk,wiA(b),pos); res.real=WI_REAL.map(([sh,dv])=>wiPM(mk,wiA(b),pos,dv,sh).ratio);
+    res.met=wiMet(mk,wiA(b),pos); res.up15=wiElp(mk,wiA(b),pos,15).find(x=>x>=0)??null; res.real=WI_REAL.map(([sh,dv])=>wiPM(mk,wiA(b),pos,dv,sh).ratio);
     WI.res=res; WI.err=null; if (!WI.sim) WI.base=res; WI.busy=false; if (WI.again) return wiCalc(); wiRender(); wiDraw();
   } catch(e){ WI.busy=false; WI.err='Napaka: '+(e.message||e); if (WI.again) return wiCalc(); wiRender() }
 }
@@ -2124,8 +2124,8 @@ function wiTop(r, base){
   const m=r.met, mk=WI.mk, k=wiRisk(mk,m), was=base && base!==r ? base.met : null, dv=WI.dv, m2=r.grid[dv][WI_0];
   const old=(x,y)=>was && x!==y ? '<s>'+x+'</s> ' : '';
   const liq=(met,dir)=>{ if (met.elp.length===1 && met.elp[0]===0) return 'zdaj'; const x=met.elp.find(v=>dir<0?v<0:v>0); return x==null?'ni':kfmt(mk.I*(1+x/100)) };
-  const liqSub=dir=>{ const x=m.elp.find(v=>dir<0?v<0:v>0), e2=(r.elp[dv]||[]).find(v=>dir<0?v<0:v>0);
-    return (x==null?'&nbsp;':(x>0?'+':'')+x.toFixed(0)+'%'+(wiSig(mk,x)!=null?' · '+wiSig(mk,x).toFixed(1)+'σ':''))+'<br>pri DVOL +'+dv+': '+(e2==null?'ni':kfmt(mk.I*(1+e2/100))) };
+  const liqSub=dir=>{ const x=m.elp.find(v=>dir<0?v<0:v>0), e2=dir>0 ? r.up15 : (r.elp[dv]||[]).find(v=>v<0);
+    return (x==null?'&nbsp;':(x>0?'+':'')+x.toFixed(0)+'%'+(wiSig(mk,x)!=null?' · '+wiSig(mk,x).toFixed(1)+'σ':''))+(dir>0 ? '<br>pri call IV +15: ' : '<br>pri DVOL +'+dv+': ')+(e2==null?'ni':kfmt(mk.I*(1+e2/100))) };
   const dvt=x=>x==null?'>150':'+'+x;
   const tile=(title,val,sub)=>'<div class="wit"><div class="om">'+title+'</div><div class="v">'+val+'</div><div class="om">'+sub+'</div></div>';
   const sg=(x,d)=>(x>0?'+':'')+x.toFixed(d), usg=x=>(x<0?'−':'+')+usd(Math.abs(x));
@@ -2396,7 +2396,7 @@ reg({ name:'likvLine', totalStep:2, needDefaultPointFigure:false,
 });
 function wiDraw(){
   chart.removeOverlay({groupId:'likv'}); if (state.sym!==OPT_SYM || !WI.res) return; const L=chart.getDataList(); if (!L.length) return; const t=L[L.length-1].timestamp;
-  for (const [dv,c] of [[0,'#f23645'],[WI.dv,'#ff9800']]){ for (const x of WI.res.elp[dv]||[]){ if (!x) continue; const p=WI.mk.I*(1+x/100);
+  for (const [dv,c] of [[0,'#f23645'],[WI.dv,'#ff9800']]){ for (const x of WI.res.elp[dv]||[]){ if (!x || dv && x>0) continue; const p=WI.mk.I*(1+x/100);
     chart.createOverlay({name:'likvLine', groupId:'likv', lock:true, points:[{timestamp:t,value:p},{timestamp:t,value:p}], extendData:{t, p, c, txt:'LIKV '+kfmt(p)+(dv?' · DVOL+'+dv:'')}}) } if (!WI.dv) break }
 }
 function wiBtn(show){ let b=$('#wiBtn'); if (!show){ if (b) b.remove(); const p=$('#wiPanel'); if (p) p.remove(); chart.removeOverlay({groupId:'likv'}); return }
