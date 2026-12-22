@@ -199,6 +199,18 @@ def check(st, wl):
     for a in st["alerts"]:
         if a["status"] != "active":
             continue
+        if a["sym"] == "MM":  # dejanski Deribit MM v %, zapiše ga Stres.gs (Apps Script) v st["mm"]
+            v = (st.get("mm") or {}).get("v")
+            if v is None:
+                continue
+            LAST[a["id"]] = v
+            if v >= a["price"]:
+                a["status"] = "triggered"
+                a["triggered"] = now
+                send(st, f"🔔 <b>Deribit MM</b> je nad <b>{a['price']:g} %</b>\nZdaj: {v:g} % (likvidacija pri 100 %)" +
+                     (f"\n📝 {a['note']}" if a.get("note") else "") + f"\n{APP_URL}")
+                print("  🔔 MM", v)
+            continue
         it = wl.get(a["sym"])
         if not it:
             continue
