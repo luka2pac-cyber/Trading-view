@@ -1857,7 +1857,7 @@ function rsiSync(){ for (const o of state.inds){ if (!RSI_OFF.includes(o.name)) 
   if (state.sym===OPT_SYM){ if (has) rmInd(o.name) } else if (!has) addInd(o) } }
 const WI={dv:LS.get('wiDv',20), pb:LS.get('wiPb',false), sim:null, mem:{}, mk:null, res:null, busy:false, lines:[]};
 const WI_DV=[0,20,40,60], WI_SH=[0.3,0.2,0.1,0,-0.1,-0.15,-0.2,-0.3,-0.4], WI_0=WI_SH.indexOf(0), WI_M30=WI_SH.indexOf(-0.3);
-if (!WI_DV.includes(WI.dv) || !WI.dv) WI.dv=20;
+if (!WI_DV.includes(WI.dv)) WI.dv=0;
 // Realni šoki: cena × DVOL, izmerjeno na dnevnih podatkih mar. 2021 – dec. 2026 (okna 1–3 dni):
 // gor ≥ +10 %: DVOL p90 +11, največ +26 (pri DVOL ≥ 55 največ +13); dol: −10 % p90 ~+20, −15…−20 % p90 +55, 4.12.2026 −27 % / +82
 const WI_REAL=[[.10,10],[.15,15],[-.10,20],[-.15,40],[-.20,60],[-.30,80]], WI_UPMAX=26;
@@ -2133,13 +2133,13 @@ function wiTop(r, base){
   const old=(x,y)=>was && x!==y ? '<s>'+x+'</s> ' : '';
   const liq=(met,dir)=>{ if (met.elp.length===1 && met.elp[0]===0) return 'zdaj'; const x=met.elp.find(v=>dir<0?v<0:v>0); return x==null?'ni':kfmt(mk.I*(1+x/100)) };
   const liqSub=dir=>{ const x=m.elp.find(v=>dir<0?v<0:v>0), e2=dir>0 ? r.up15 : (r.elp[dv]||[]).find(v=>v<0);
-    return (x==null?'&nbsp;':(x>0?'+':'')+x.toFixed(0)+'%'+(wiSig(mk,x)!=null?' · '+wiSig(mk,x).toFixed(1)+'σ':''))+(dir>0 ? '<br>pri call IV +15: ' : '<br>pri DVOL +'+dv+': ')+(e2==null?'ni':kfmt(mk.I*(1+e2/100))) };
+    return (x==null?'&nbsp;':(x>0?'+':'')+x.toFixed(0)+'%'+(wiSig(mk,x)!=null?' · '+wiSig(mk,x).toFixed(1)+'σ':''))+(dir>0 ? '<br>pri call IV +15: ' : dv ? '<br>pri DVOL +'+dv+': ' : '')+(dir<0&&!dv ? '' : dir<0&&!r.elp[dv] ? '…' : e2==null?'ni':kfmt(mk.I*(1+e2/100))) };
   const dvt=x=>x==null?'>150':'+'+x;
   const tile=(title,val,sub)=>'<div class="wit"><div class="om">'+title+'</div><div class="v">'+val+'</div><div class="om">'+sub+'</div></div>';
   const sg=(x,d)=>(x>0?'+':'')+x.toFixed(d), usg=x=>(x<0?'−':'+')+usd(Math.abs(x));
   return '<div class="wirisk '+k.cls+'"><div><b>'+k.name+'</b> <span>'+k.why+'</span></div>'+
-    '<div class="wibar"><i class="'+wiCls(m.mm)+'" style="width:'+Math.min(m.mm,1)*100+'%"></i><u style="left:'+Math.min(m2,1)*100+'%"></u></div>'+
-    '<div class="wibarl">'+(wiBook()?.x?'MM celega računa ':'MM zdaj ')+old(was&&wiMm(was.mm),wiMm(m.mm))+'<b>'+wiMm(m.mm)+'</b> <span>| pri DVOL +'+dv+': <b>'+wiMm(m2)+'</b></span></div></div>'+
+    '<div class="wibar"><i class="'+wiCls(m2)+'" style="width:'+Math.min(m2,1)*100+'%"></i><u style="left:'+Math.min(m.mm,1)*100+'%"></u></div>'+
+    '<div class="wibarl">'+(dv?'MM pri DVOL +'+dv+' ':wiBook()?.x?'MM celega računa zdaj ':'MM zdaj ')+old(was&&wiMm(base.grid[dv][WI_0]),wiMm(m2))+'<b>'+(m2>=1&&m2<9?Math.round(m2*100)+'% = LIKV':wiMm(m2))+'</b>'+(dv?' <span>| zdaj <b>'+wiMm(m.mm)+'</b></span>':'')+'</div></div>'+
     '<div class="wits">'+tile('Likvidacija gor ▲', old(was&&liq(was,1),liq(m,1))+liq(m,1), liqSub(1))+
       tile('Likvidacija dol ▼', old(was&&liq(was,-1),liq(m,-1))+liq(m,-1), liqSub(-1))+
       tile('DVOL rezerva', old(was&&dvt(was.dvR),dvt(m.dvR))+dvt(m.dvR), mk.dvol && m.dvR!=null ? 'zdaj '+mk.dvol.toFixed(0)+' → likv. pri '+(mk.dvol+m.dvR).toFixed(0) : 'točk IV do likvidacije')+'</div>'+
@@ -2169,15 +2169,15 @@ function wiRender(){
     if (WI.err) h+='<div class="wimsg">'+WI.err+'</div>';
     if (r){
       h+=wiTop(r, WI.base)+wiCheck(b);
-      h+='<div class="wiseg">DVOL šok '+[20,40,60].map(v=>'<button data-dv="'+v+'" class="'+(v===WI.dv?'on':'')+'">+'+v+'</button>').join('')+'</div>';
+      h+='<div class="wiseg">DVOL šok '+WI_DV.map(v=>'<button data-dv="'+v+'" class="'+(v===WI.dv?'on':'')+'">'+(v?'+'+v:'zdaj')+'</button>').join('')+'</div>';
       h+='<div class="wiseg">Izračun <button data-pb="0" class="'+(WI.pb?'':'on')+'">Strogo (kot alarmi)</button><button data-pb="1" class="'+(WI.pb?'on':'')+'">Kot Position Builder</button></div>';
-      h+='<table class="wig"><tr><th>Cena</th>'+WI_DV.map(v=>'<th>DVOL +'+v+'</th>').join('')+'</tr>'+WI_SH.map((s,i)=>'<tr class="'+(s===0?'now':'')+'"><th>'+(s>0?'+':'')+Math.round(s*100)+'% <b>'+kfmt(WI.mk.I*(1+s))+'</b></th>'+WI_DV.map(v=>{ const m=r.grid[v][i]; if (s>0 && v>WI_UPMAX) return '<td title="ob rasti cene se to še ni zgodilo">–</td>';
+      h+='<table class="wig"><tr><th>Cena</th>'+WI_DV.map(v=>'<th'+(v===WI.dv?' style="color:#fff;font-weight:700"':'')+'>'+(v?'DVOL +'+v:'DVOL zdaj')+'</th>').join('')+'</tr>'+WI_SH.map((s,i)=>'<tr class="'+(s===0?'now':'')+'"><th>'+(s>0?'+':'')+Math.round(s*100)+'% <b>'+kfmt(WI.mk.I*(1+s))+'</b></th>'+WI_DV.map(v=>{ const m=r.grid[v][i]; if (s>0 && v>WI_UPMAX) return '<td title="ob rasti cene se to še ni zgodilo">–</td>';
         return '<td class="'+wiCls(m)+(WI_REAL.some(q=>q[0]===s&&q[1]===v)?' real':'')+'">'+wiMm(m)+'</td>' }).join('')+'</tr>').join('')+'</table>'+
         '<div class="om"><span style="color:#ff9800">▢</span> hud, a realen padec (izmerjeno 2021–2026). Številka = MM računa, LIKV = likvidacija. 4. 12. 2026 je bilo približno −27 % in DVOL +82.</div>';
       if (r.miss.length) h+='<div class="wimsg">Ni več na Deribitu (poteklo?): '+r.miss.join(', ')+'</div>';
     }
     h+='<div class="om">'+(b.x?'X:PM: cel račun = BTC '+b.x.b.toFixed(4)+' ₿ + USDC '+usd(b.x.u)+' + ETH '+usd(b.x.e)+'.':'S:PM: samo BTC račun.')+' DVOL +20 = dol in pri isti ceni vsem opcijam +20 točk IV, gor samo callom. '+(WI.pb?'Position Builder ob šoku pusti razpon za margin pri današnji IV, zato kaže nižji MM.':'Strogo: razpon za margin raste z IV, enako kot sheet in Telegram alarmi.')+'<br>Knjiga '+new Date(b.t).toLocaleString('sl-SI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · equity '+b.eq+' ₿'+wiSrc(b)+(age>12?' · <b style="color:#ffb74d">preveri, ali še drži</b>':'')+'</div></div>';
-    h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][WI_0])+'">'+wiMm(r.grid[0][WI_0])+'</b> · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][WI_0])+'">'+wiMm(r.grid[WI.dv][WI_0])+'</b> · −30% <b class="'+wiCls(r.grid[0][WI_M30])+'">'+wiMm(r.grid[0][WI_M30])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : Object.keys(WI.mem).some(n=>b.pos[n]==null) ? '<span class="om">Dodane pozicije so odkljukane.</span> <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+' <button id="wiToAdd" class="'+(WI.addOpen?'on':'')+'">'+(WI.addOpen?'− Zapri obrazec':'+ Dodaj pozicijo')+'</button></div>'+(WI.addOpen?wiForm():'');
+    h+='<div class="wil"><div class="wisum">'+(r?'<div class="wimini">Zdaj <b class="'+wiCls(r.grid[0][WI_0])+'">'+wiMm(r.grid[0][WI_0])+'</b>'+(WI.dv?' · DVOL +'+WI.dv+' <b class="'+wiCls(r.grid[WI.dv][WI_0])+'">'+wiMm(r.grid[WI.dv][WI_0])+'</b>':'')+' · −30% <b class="'+wiCls(r.grid[0][WI_M30])+'">'+wiMm(r.grid[0][WI_M30])+'</b>'+(WI.busy?' …':'')+'</div>':'')+(c ? 'Strošek posega <b>'+Math.abs(c.c).toFixed(4)+' ₿ ≈ '+usd(Math.abs(c.c)*WI.mk.I)+'</b>'+(c.c<0?' (prejmeš)':'')+(c.na?' · za del ni ponudbe':'')+' <button id="wiReset">Ponastavi</button>' : Object.keys(WI.mem).some(n=>b.pos[n]==null) ? '<span class="om">Dodane pozicije so odkljukane.</span> <button id="wiReset">Ponastavi</button>' : '<span class="om">Odkljukaj ali spremeni količino — izračuna sam. Nič se ne trguje.</span>')+' <button id="wiToAdd" class="'+(WI.addOpen?'on':'')+'">'+(WI.addOpen?'− Zapri obrazec':'+ Dodaj pozicijo')+'</button></div>'+(WI.addOpen?wiForm():'');
     for (const [title,f] of [['Perp',n=>n==='BTC-PERPETUAL'],['Puti',n=>n.endsWith('-P')],['Calli',n=>n.endsWith('-C')]]){
       const list=wiKeys(b).filter(f).sort((x,y)=>(expTs(x.split('-')[1])||0)-(expTs(y.split('-')[1])||0) || +x.split('-')[2]- +y.split('-')[2]); if (!list.length) continue;
       h+='<div class="wisec">'+title+'</div>'+list.map(n=>{ const a=b.pos[n], q=pos[n]??a??0; return '<div class="wip'+(q!==a?' ch':'')+'"><label><input type="checkbox" data-n="'+n+'"'+(q?' checked':'')+'><span>'+wiName(n)+(a==null?' <em>+</em>':'')+'</span></label><input type="number" step="'+(n==='BTC-PERPETUAL'?1000:0.1)+'" data-q="'+n+'" value="'+q+'"></div>' }).join('') }
