@@ -1932,10 +1932,12 @@ function wiMet(mk, eq, pos){
 }
 // razdalja do cene v standardnih odklonih za 30 dni pri današnjem DVOL
 const wiSig = (mk, pct) => mk.dvol ? Math.abs(Math.log(1+pct/100))/(mk.dvol/100*Math.sqrt(30/365)) : null;
-function wiRisk(mk, m){
+function wiRisk(mk, m, st){
+  if (st) m=st.met; const q=st?st.real:[0,0,0,0,0,0]; // WI_REAL: +10/+10, +15/+15, −10/+20, −15/+40, −20/+60, −30/+80
   const near=m.elp[0]===0 && m.elp.length===1 ? 0 : Math.min(...m.elp.filter(x=>x<15).map(x=>wiSig(mk,x)??99), 99) /* gor šteje šele pod +15 % */, dv=m.dvR??999;
   const why=[]; const lvl=(red,yel,txt)=>{ if (red){ why.push(txt); return 2 } if (yel){ why.push(txt); return 1 } return 0 };
-  const L=Math.max(lvl(m.mm>=.75, m.mm>=.45, 'MM '+wiMm(m.mm)), lvl(dv<15, dv<40, 'DVOL rezerva samo +'+dv), lvl(near<.7, near<1.5, 'likvidacija '+near.toFixed(1)+'σ stran'));
+  const L=Math.max(lvl(m.mm>=.75, m.mm>=.45, 'MM '+wiMm(m.mm)), lvl(dv<15, dv<40, 'DVOL rezerva samo +'+dv), lvl(near<.7, near<1.5, 'likvidacija '+near.toFixed(1)+'σ stran'),
+    lvl(q[2]>=.75, q[3]>=.75, q[2]>=.75?'pri −10 % / +20 MM '+wiMm(q[2]):'pri −15 % / +40 MM '+wiMm(q[3])), lvl(q[0]>=.75, q[1]>=.75, q[0]>=.75?'pri +10 % / +10 MM '+wiMm(q[0]):'pri +15 % / +15 MM '+wiMm(q[1])));
   return {L, name:['VARNO','POZOR','NEVARNO'][L], cls:['g','y','r'][L], why:why.join(' · ')};
 }
 async function wiMarket(){
@@ -1954,6 +1956,8 @@ async function wiCalc(){
     for (const dv of WI_DV){ res.grid[dv]=WI_SH.map(sh=>wiPM(mk,wiA(b),pos,dv,sh).ratio);
       if (dv===0 || dv===WI.dv) res.elp[dv]=wiElp(mk,wiA(b),pos,dv) }
     res.met=wiMet(mk,wiA(b),pos); res.up15=wiElp(mk,wiA(b),pos,15).find(x=>x>=0)??null; res.real=WI_REAL.map(([sh,dv])=>wiPM(mk,wiA(b),pos,dv,sh).ratio);
+    // stanje v glavi je VEDNO strogo, ne glede na izbran prikaz
+    { const pb=WI.pb; WI.pb=false; try { res.strict={met:wiMet(mk,wiA(b),pos), real:WI_REAL.map(([sh,dv])=>wiPM(mk,wiA(b),pos,dv,sh).ratio)} } finally { WI.pb=pb } }
     WI.res=res; WI.err=null; if (!WI.sim) WI.base=res; WI.busy=false; if (WI.again) return wiCalc(); wiRender(); wiDraw();
   } catch(e){ WI.busy=false; WI.err='Napaka: '+(e.message||e); if (WI.again) return wiCalc(); wiRender() }
 }
@@ -2124,7 +2128,7 @@ function wiName(n){ if (n==='BTC-PERPETUAL') return 'PERP (USD)'; const p=n.spli
 function wiCls(m){ return m>=1?'r':m>=0.6?'y':'g' }
 function wiMm(m){ return m>=1?'LIKV':Math.round(m*100)+'%' }
 function wiTop(r, base){
-  const m=r.met, mk=WI.mk, k=wiRisk(mk,m), was=base && base!==r ? base.met : null, dv=WI.dv, m2=r.grid[dv][WI_0];
+  const m=r.met, mk=WI.mk, k=wiRisk(mk,m,r.strict), was=base && base!==r ? base.met : null, dv=WI.dv, m2=r.grid[dv][WI_0];
   const old=(x,y)=>was && x!==y ? '<s>'+x+'</s> ' : '';
   const liq=(met,dir)=>{ if (met.elp.length===1 && met.elp[0]===0) return 'zdaj'; const x=met.elp.find(v=>dir<0?v<0:v>0); return x==null?'ni':kfmt(mk.I*(1+x/100)) };
   const liqSub=dir=>{ const x=m.elp.find(v=>dir<0?v<0:v>0), e2=dir>0 ? r.up15 : (r.elp[dv]||[]).find(v=>v<0);
