@@ -1752,6 +1752,8 @@ async function posFetch(){
       rpc('private/get_positions',{currency:'any', kind:'future', access_token:a.access_token})]);
     // perpetual (BTC-PERPETUAL = inverse, size v USD, P&L v BTC; BTC_USDC-PERPETUAL = linear, P&L v USDC)
     POS.ethPerp = (rf||[]).filter(x=>x.instrument_name==='ETH-PERPETUAL').reduce((a,x)=>a+(x.size||0),0); // USD, za X:PM
+    const eo=(r||[]).filter(x=>x.size && /^ETH-\d/.test(x.instrument_name)); // ETH opcije: neto delta v $ in vega $/točko
+    POS.ethPerp += eo.reduce((a,x)=>a+((x.delta||0)-(x.mark_price||0)*x.size)*(x.index_price||0),0); POS.ethVega = eo.reduce((a,x)=>a+(x.vega||0),0);
     POS.fut = (rf||[]).filter(x=>x.size && Math.abs(x.size)>1e-9 && /^BTC(_USDC)?-PERPETUAL$/.test(x.instrument_name)).map(x=>{ const lin=x.instrument_name!=='BTC-PERPETUAL';
       // P&L = total_profit_loss (= stolpec PNL na Deribitu, od odprtja). floating_profit_loss je samo od zadnje dnevne poravnave (USPL)!
       const tpl = x.total_profit_loss!=null ? x.total_profit_loss : (lin ? (x.mark_price-x.average_price)*x.size : x.size*(1/x.average_price-1/x.mark_price));
@@ -1872,7 +1874,7 @@ function wiOpt(S,K,r,v,T,call){ const sq=Math.sqrt(Math.max(T,1e-7)), vv=Math.ma
   const usd=call ? S*n1-K*g*n2 : K*g*(1-n2)-S*(1-n1), p=usd/S; return [p, (call?n1:n1-1)-p] }
 const wiLin = n => n.startsWith('BTC_USDC-');
 const wiO = (mk,n) => mk.opt.get(n) || (wiLin(n) ? mk.opt.get(n.replace('_USDC','')) : null);
-// račun: pri X:PM objekt {b: BTC equity, u: USDC v $, e: ETH v $, ep: ETH perp v $, g: MM ostalih valut v $}, sicer samo BTC equity
+// račun: pri X:PM objekt {b: BTC equity, u: USDC v $, e: ETH v $, ep: ETH perp + opcije v $ delte, ev: vega ETH opcij $/točko, g: MM ostalih valut v $}, sicer samo BTC equity
 const wiA = b => b.x || b.eq;
 // equity in MM ob spremembi cene s (npr. -0.2) in DVOL šoku dv (točke IV)
 // privzeto: IV se res dvigne in Deribit razpon za margin računa iz NOVE IV (tako kot sheet in Telegram alarmi, strožje);
@@ -1896,9 +1898,10 @@ function wiPM(mk, A, pos, dv, s, g0){
     PM.moves.forEach((h,i)=>{ for (let j=0;j<3;j++) B[i][j]+=val(h,j) }); PM.ext.forEach((h,i)=>{ C[i]+=val(h,2) });
   }
   let worst=0;
-  if (X){ // vse v $: BTC zavarovanje je v matriki, inverzne in USDC opcije se pobotajo
-    PM.moves.forEach((h,i)=>{ for (let j=0;j<3;j++) worst=Math.min(worst, (eqB+M[i][j])*S*(1+h)-eqB*S+ML[i][j]) });
-    PM.ext.forEach((h,i)=>{ const v=((eqB+E[i])*S*(1+h)-eqB*S+EL[i])*PM.range/Math.abs(h); if (v<0) worst=Math.min(worst, Math.min(0, v+(Math.max(Math.abs(h)/PM.range,1)-1)*PM.damp)) });
+  if (X) for (const q of WI.pb?[X.b]:[X.b,eqB]){ // vse v $: BTC zavarovanje je v matriki, inverzne in USDC opcije se pobotajo
+    // Position Builder drži BTC zavarovanje na današnjem (preverjeno 22. 12. na 18 scenarijih); strogo vzame slabšo od obeh možnosti
+    PM.moves.forEach((h,i)=>{ for (let j=0;j<3;j++) worst=Math.min(worst, (q+M[i][j])*S*(1+h)-q*S+ML[i][j]) });
+    PM.ext.forEach((h,i)=>{ const v=((q+E[i])*S*(1+h)-q*S+EL[i])*PM.range/Math.abs(h); if (v<0) worst=Math.min(worst, Math.min(0, v+(Math.max(Math.abs(h)/PM.range,1)-1)*PM.damp)) });
   } else {
     for (const row of M) for (const v of row) worst=Math.min(worst, v);
     PM.ext.forEach((h,i)=>{ const v=E[i]*(PM.range/Math.abs(h))*(1+h)/(1+Math.sign(h)*PM.range), lim=(Math.max(Math.abs(h)/PM.range,1)-1)*PM.damp/((1+Math.sign(h)*PM.range)*I); if (v<0) worst=Math.min(worst, -(Math.abs(v)-Math.min(lim,Math.abs(v)))) });
@@ -1909,7 +1912,7 @@ function wiPM(mk, A, pos, dv, s, g0){
     sMin+=PM.minMove*Math.abs(Q); sAll+=basic*g.all; sFs+=basic*g.fs }
   const roll=Math.max(sMin, Math.abs(sFs<0?Math.min(Math.max(sAll,sFs),0):Math.max(Math.min(sAll,sFs),0))), nd=Object.values(exp).reduce((x,g)=>x+g.all,0);
   const mmU=X ? (roll*S+Math.abs(worst))*PM.mm+(g0??X.g??0) : (roll+Math.abs(worst))*PM.mm*S;
-  const tot=X ? eqB*S+X.u+uPl+X.e*(1+s)+(X.ep||0)*s : eqB*S;
+  const tot=X ? eqB*S+X.u+uPl+X.e*(1+s)+(X.ep||0)*s+(X.ev||0)*shift0*100 : eqB*S;
   return {eq:tot/S, mm:mmU/S, tot, eqB, nd, ratio: tot<=0 ? 9.9999 : Math.min(mmU/tot, 9.9999)};
 }
 // likvidacija: najbližja sprememba cene (v %), kjer MM doseže 100 %. [0] = že zdaj, [] = ni.
@@ -1967,7 +1970,7 @@ async function wiSync(){
     const cross=String(acc.margin_model||'').startsWith('cross');
     const pos={}; for (const x of [...POS.fut.filter(x=>!x.lin), ...POS.list.filter(x=>cross||!x.lin)]) pos[x.instrument_name]=x.size;
     let x=null; if (cross){ const [us, ix]=await Promise.all([rpc('private/get_account_summary',{currency:'USDC', access_token:a.access_token}), rpc('public/get_index_price',{index_name:'btc_usd'})]);
-      const u=us.equity||0; x={b:acc.equity, u, e:Math.max(0, acc.margin_balance*ix.index_price-acc.equity*ix.index_price-u), ep:POS.ethPerp||0, g:wiBook()?.x?.g||0} }
+      const u=us.equity||0; x={b:acc.equity, u, e:Math.max(0, acc.margin_balance*ix.index_price-acc.equity*ix.index_price-u), ep:POS.ethPerp||0, ev:POS.ethVega||0, g:wiBook()?.x?.g||0} }
     const key=o=>JSON.stringify(Object.entries(o||{}).sort()), old=wiBook();
     if (WI.sim && old && key(old.pos)!==key(pos)){ WI.sim=null; WI.mem={}; toast('Pozicije na Deribitu so se spremenile – simulacija ponastavljena') }
     const dmm=acc.maintenance_margin>=0 && acc.margin_balance>0 ? acc.maintenance_margin/acc.margin_balance : null;
