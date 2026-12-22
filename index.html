@@ -1855,6 +1855,9 @@ function rsiSync(){ for (const o of state.inds){ if (!RSI_OFF.includes(o.name)) 
 const WI={dv:LS.get('wiDv',20), pb:LS.get('wiPb',false), sim:null, mem:{}, mk:null, res:null, busy:false, lines:[]};
 const WI_DV=[0,20,40,60], WI_SH=[0.5,0.4,0.3,0.2,0.1,0,-0.1,-0.2,-0.3,-0.4], WI_0=WI_SH.indexOf(0), WI_M30=WI_SH.indexOf(-0.3);
 if (!WI_DV.includes(WI.dv) || !WI.dv) WI.dv=20;
+// Realni šoki: cena × DVOL, izmerjeno na dnevnih podatkih mar. 2021 – dec. 2026 (okna 1–3 dni):
+// gor ≥ +10 %: DVOL p90 +11, največ +26 (pri DVOL ≥ 55 največ +13); dol: −10 % p90 ~+20, −15…−20 % p90 +55, 4.12.2026 −27 % / +82
+const WI_REAL=[[.10,10],[.15,15],[-.10,20],[-.15,40],[-.20,60],[-.30,80]], WI_UPMAX=26;
 const wiBook = () => LS.get('wiBook', null); // samo v tem brskalniku
 function wiParse(txt){ const pos={}; let eq=null; for (const l of txt.split('\n')){ const p=l.trim().split(/\s+/); if (p.length<2) continue; const n=p[0].toUpperCase(), v=parseFloat(p[1].replace(',','.')); if (!isFinite(v)) continue;
   if (n==='EQUITY') eq=v; else if (/^BTC(-PERPETUAL|(_USDC)?-\d{1,2}[A-Z]{3}\d{2}-\d+-[CP])$/.test(n) && v) pos[n]=v } return eq>0 && Object.keys(pos).length ? {eq,pos,t:Date.now()} : null }
@@ -1875,7 +1878,7 @@ const wiA = b => b.x || b.eq;
 // privzeto: IV se res dvigne in Deribit razpon za margin računa iz NOVE IV (tako kot sheet in Telegram alarmi, strožje);
 // WI.pb = kot drsnik v Position Builderju: razpon ostane iz današnje IV
 function wiPM(mk, A, pos, dv, s, g0){
-  const X=typeof A==='object' ? A : null, I=mk.I, S=I*(1+s), shift=dv/100, Z=()=>[0,0,0], M=PM.moves.map(Z), ML=PM.moves.map(Z), E=PM.ext.map(()=>0), EL=PM.ext.map(()=>0), exp={};
+  const X=typeof A==='object' ? A : null, I=mk.I, S=I*(1+s), shift0=(s>0&&!WI.pb?Math.min(dv,WI_UPMAX):dv)/100, Z=()=>[0,0,0], M=PM.moves.map(Z), ML=PM.moves.map(Z), E=PM.ext.map(()=>0), EL=PM.ext.map(()=>0), exp={};
   let eqB=X?X.b:A, uPl=0;
   const add=(key,nd,hedge)=>{ const g=exp[key]||(exp[key]={all:0,fs:0}); g.all+=nd; if (hedge) g.fs+=nd };
   for (const [n,a] of Object.entries(pos)){ if (!a) continue;
@@ -1883,7 +1886,7 @@ function wiPM(mk, A, pos, dv, s, g0){
       PM.moves.forEach((h,i)=>{ const v=h/(1+h)*a/sm; for (let j=0;j<3;j++) M[i][j]+=v }); PM.ext.forEach((h,i)=>{ E[i]+=h/(1+h)*a/sm }); continue }
     const lin=wiLin(n); if (lin && !X) continue; // S:PM: USDC račun je ločen
     const o=wiO(mk,n); if (!o) continue; const p=n.split('-'), ex=expTs(p[1]), days=(ex-mk.t)/864e5; if (days<=0) continue;
-    const T=days/365, K=+p[2], call=p[3]==='C', iv=o.mark_iv/100, r=Math.min(Math.log(o.underlying_price/I)/T,100);
+    const T=days/365, K=+p[2], call=p[3]==='C', iv=o.mark_iv/100, r=Math.min(Math.log(o.underlying_price/I)/T,100), shift=s>0&&!call&&!WI.pb?0:shift0; // ob rasti cene put IV ne raste
     const sim=wiOpt(S,K,r,Math.max(0,iv+shift),T,call), was=wiOpt(I,K,r,iv,T,call)[0];
     if (lin) uPl+=a*(sim[0]*S-was*I); else eqB+=a*(sim[0]-was);
     add(p[1], a*(lin?sim[1]+sim[0]:sim[1]), a<0);
@@ -1927,7 +1930,7 @@ function wiMet(mk, eq, pos){
 // razdalja do cene v standardnih odklonih za 30 dni pri današnjem DVOL
 const wiSig = (mk, pct) => mk.dvol ? Math.abs(Math.log(1+pct/100))/(mk.dvol/100*Math.sqrt(30/365)) : null;
 function wiRisk(mk, m){
-  const near=m.elp[0]===0 && m.elp.length===1 ? 0 : Math.min(...m.elp.map(x=>wiSig(mk,x)??99), 99), dv=m.dvR??999;
+  const near=m.elp[0]===0 && m.elp.length===1 ? 0 : Math.min(...m.elp.filter(x=>x<15).map(x=>wiSig(mk,x)??99), 99) /* gor šteje šele pod +15 % */, dv=m.dvR??999;
   const why=[]; const lvl=(red,yel,txt)=>{ if (red){ why.push(txt); return 2 } if (yel){ why.push(txt); return 1 } return 0 };
   const L=Math.max(lvl(m.mm>=.75, m.mm>=.45, 'MM '+wiMm(m.mm)), lvl(dv<15, dv<40, 'DVOL rezerva samo +'+dv), lvl(near<.7, near<1.5, 'likvidacija '+near.toFixed(1)+'σ stran'));
   return {L, name:['VARNO','POZOR','NEVARNO'][L], cls:['g','y','r'][L], why:why.join(' · ')};
@@ -1947,7 +1950,7 @@ async function wiCalc(){
     const res={grid:{}, elp:{}, miss:Object.keys(pos).filter(n=>n!=='BTC-PERPETUAL' && !wiO(mk,n))};
     for (const dv of WI_DV){ res.grid[dv]=WI_SH.map(sh=>wiPM(mk,wiA(b),pos,dv,sh).ratio);
       if (dv===0 || dv===WI.dv) res.elp[dv]=wiElp(mk,wiA(b),pos,dv) }
-    res.met=wiMet(mk,wiA(b),pos);
+    res.met=wiMet(mk,wiA(b),pos); res.real=WI_REAL.map(([sh,dv])=>wiPM(mk,wiA(b),pos,dv,sh).ratio);
     WI.res=res; WI.err=null; if (!WI.sim) WI.base=res; WI.busy=false; if (WI.again) return wiCalc(); wiRender(); wiDraw();
   } catch(e){ WI.busy=false; WI.err='Napaka: '+(e.message||e); if (WI.again) return wiCalc(); wiRender() }
 }
@@ -2160,7 +2163,9 @@ function wiRender(){
       h+=wiTop(r, WI.base)+wiCheck(b);
       h+='<div class="wiseg">DVOL šok '+[20,40,60].map(v=>'<button data-dv="'+v+'" class="'+(v===WI.dv?'on':'')+'">+'+v+'</button>').join('')+'</div>';
       h+='<div class="wiseg">Izračun <button data-pb="0" class="'+(WI.pb?'':'on')+'">Strogo (kot alarmi)</button><button data-pb="1" class="'+(WI.pb?'on':'')+'">Kot Position Builder</button></div>';
-      h+='<table class="wig"><tr><th>Cena</th>'+WI_DV.map(v=>'<th>DVOL +'+v+'</th>').join('')+'</tr>'+WI_SH.map((s,i)=>'<tr class="'+(s===0?'now':'')+'"><th>'+(s>0?'+':'')+Math.round(s*100)+'% <b>'+kfmt(WI.mk.I*(1+s))+'</b></th>'+WI_DV.map(v=>{ const m=r.grid[v][i];
+      h+='<table class="wig"><tr><th>Realni šoki</th><th>DVOL</th><th>MM</th></tr>'+WI_REAL.map(([s,d],i)=>'<tr><th>'+(s>0?'+':'−')+Math.abs(Math.round(s*100))+'% <b>'+kfmt(WI.mk.I*(1+s))+'</b></th><td>+'+d+(s>0?' (samo calli)':'')+'</td><td class="'+wiCls(r.real[i])+'">'+wiMm(r.real[i])+'</td></tr>').join('')+'</table>'+
+        '<div class="om">Izmerjeno 2021–2026: ob skoku cene gor za več kot 10 % dnevni DVOL v 1–3 dneh še ni zrasel za več kot 26 točk, pri DVOL nad 55 ne za več kot 13. Zadnja vrstica ustreza 4. 12. 2026.</div>';
+      h+='<table class="wig"><tr><th>Cena</th>'+WI_DV.map(v=>'<th>DVOL +'+v+'</th>').join('')+'</tr>'+WI_SH.map((s,i)=>'<tr class="'+(s===0?'now':'')+'"><th>'+(s>0?'+':'')+Math.round(s*100)+'% <b>'+kfmt(WI.mk.I*(1+s))+'</b></th>'+WI_DV.map(v=>{ const m=r.grid[v][i]; if (s>0 && v>WI_UPMAX && !WI.pb) return '<td title="ob rasti cene se to še ni zgodilo">–</td>';
         return '<td class="'+wiCls(m)+'">'+wiMm(m)+'</td>' }).join('')+'</tr>').join('')+'</table>';
       if (r.miss.length) h+='<div class="wimsg">Ni več na Deribitu (poteklo?): '+r.miss.join(', ')+'</div>';
     }
@@ -2318,7 +2323,6 @@ function csLight(res){
   const g=res.rows.filter(r=>r.st===0 && !r.low).length, y=res.rows.filter(r=>r.st===1 && !r.low).length;
   if (!g && !y) return res.rows.some(r=>r.st<2) ? {c:'y', t:'samo sivi: ROI pod mejo, presodi sam'} : {c:'r', t:'noben strike ne prestane pravil'};
   if (csStress(WI.sim||wiBook().pos)>=1) return {c:'y', t:'kandidati so, a stres −30 % / DVOL +50 = likvidacija'};
-  if (CS.upS!=null && CS.upS<1.5) return {c:'y', t:'kandidati so, a model kaže likvidacijo navzgor blizu'};
   if (g && CS.d.timing==='g') return {c:'g', t:'pogoji izpolnjeni'};
   return {c:'y', t:g ? 'kandidati so, timing ni idealen' : 'samo pogojni kandidati'};
 }
@@ -2353,8 +2357,7 @@ function csHtml(){
   h+='<div class="cschips">'+chip(d.timing,'Timing: cena 24h '+(d.dp>0?'+':'')+d.dp.toFixed(1)+' %, DVOL '+(d.ddv>0?'+':'')+d.ddv.toFixed(1))+
     chip(res.mmNow<.45?'g':res.mmNow<.5?'y':'r','MM '+wiMm(res.mmNow))+chip(d.dvol>=38?'g':'y','DVOL '+d.dvol.toFixed(1))+
     (x=>chip(x>=1?'r':x>=.5?'y':'g','Stres −30 % / DVOL +50: '+wiMm(x)))(csStress(WI.sim||wiBook().pos))+
-    chip(d.regime==='BEAR'?'y':'g','Režim: '+d.regime)+(upS!=null?chip(upS<.7?'r':upS<1.5?'y':'g','Likv. gor '+kfmt(d.mk.I*(1+upx/100))+' (+'+upx.toFixed(0)+' %)'):'')+'</div>';
-  if (upS!=null && upS<1.5) h+='<div class="csnote">⚠️ Model kaže likvidacijo navzgor blizu. To ni skladno s pravilom 7.12. (rast cene ni tveganje) – preveri v Deribit Position Builderju.</div>';
+    chip(d.regime==='BEAR'?'y':'g','Režim: '+d.regime)+(upS!=null?chip(upx<15?'y':'g','Likv. gor '+kfmt(d.mk.I*(1+upx/100))+' (+'+upx.toFixed(0)+' %)'):'')+'</div>';
   if (WI.sim) h+='<div class="csnote">Računam na tvoji simulaciji iz "Kaj če". <button id="csReset">Ponastavi</button></div>';
   h+='<div class="cstabs">'+CS_TABS.map(([k,t])=>'<button data-tab="'+k+'" class="'+(k===CS.tab?'on':'')+'">'+csDot(lights[k].c)+t+'</button>').join('')+'</div>';
   h+='<div class="cstabs">'+T.all.map(({e,L})=>'<button data-ex="'+e+'" class="'+(e===res.ex?'on':'')+'">'+csDot(L.c)+e.replace(/^(\d+)([A-Z]{3})(\d\d)$/,'$1 $2')+' <small>'+csDays(e)+'d</small></button>').join('')+'</div>';
