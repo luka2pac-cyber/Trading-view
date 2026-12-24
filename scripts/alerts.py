@@ -53,6 +53,19 @@ def watchlist():
 
 
 # ---------- cene: zadnja cena + najvišja/najnižja od danega trenutka ----------
+def deribit_fallback(inst):
+    """Deribit je izklopil zgodovino (napaka 13025): DVOL = trenutna vrednost indeksa, BTC = Bitstamp 5m sveče."""
+    if inst.startswith("DVOL:"):
+        j = requests.get("https://www.deribit.com/api/v2/public/get_index_price",
+                         params={"index_name": inst[5:].lower() + "dvol_usdc"}, timeout=20).json()
+        v = float(j["result"]["index_price"])
+        return [(int(time.time() * 1000), v, v, v)]
+    if not inst.startswith("BTC"):
+        raise ValueError("ni nadomestnega vira za " + inst)
+    j = requests.get("https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=300&limit=300", timeout=20).json()
+    return [(int(o["timestamp"]) * 1000, float(o["high"]), float(o["low"]), float(o["close"])) for o in j["data"]["ohlc"]]
+
+
 def bars_since(sid, it, since_ms):
     """Vrne (zadnja_cena, max_high, min_low) za sveče po since_ms (vključno s tekočo)."""
     src = it.get("src", "yahoo")
@@ -67,12 +80,12 @@ def bars_since(sid, it, since_ms):
         if inst.startswith("DVOL:"):
             j = requests.get("https://www.deribit.com/api/v2/public/get_volatility_index_data",
                              params={"currency": inst[5:], "start_timestamp": end - 86_400_000, "end_timestamp": end, "resolution": "60"}, timeout=20).json()
-            rows = [(d[0], d[2], d[3], d[4]) for d in j["result"]["data"]]
+            rows = [(d[0], d[2], d[3], d[4]) for d in j["result"]["data"]] if "result" in j else deribit_fallback(inst)
         else:
             j = requests.get("https://www.deribit.com/api/v2/public/get_tradingview_chart_data",
                              params={"instrument_name": inst, "start_timestamp": end - 86_400_000, "end_timestamp": end, "resolution": "5"}, timeout=20).json()
-            r = j["result"]
-            rows = list(zip(r["ticks"], r["high"], r["low"], r["close"]))
+            r = j.get("result")
+            rows = list(zip(r["ticks"], r["high"], r["low"], r["close"])) if r else deribit_fallback(inst)
         step = 300_000
     else:
         for iv, st in (("15m", 900_000), ("1d", 86_400_000)):
