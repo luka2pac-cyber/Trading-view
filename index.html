@@ -237,9 +237,12 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:5px 12px;border-radius:4px;font-size:12px;display:none;z-index:25;pointer-events:none;white-space:nowrap}
 .monly{display:none!important}
 #maEye{position:absolute;right:66px;bottom:14px;z-index:20;height:30px;padding:0 9px;border-radius:15px;background:rgba(42,46,57,0.9);color:#d1d4dc;font-size:12px;font-weight:600;gap:5px;box-shadow:0 2px 8px #0008}
-#maEye svg{width:17px;height:17px}
-#maEye.off{color:#787b86}
+#maEye svg,#frEye svg{width:17px;height:17px}
+#maEye.off,#frEye.off{color:#787b86}
 @media(max-width:900px){#maEye{right:118px;bottom:22px;height:34px;font-size:13px}}
+#frEye{position:absolute;right:146px;bottom:14px;z-index:20;height:30px;padding:0 9px;border-radius:15px;background:rgba(42,46,57,0.9);color:#d1d4dc;font-size:12px;font-weight:600;gap:5px;box-shadow:0 2px 8px #0008}
+#frEye[hidden]{display:none}
+@media(max-width:900px){#frEye{right:200px;bottom:22px;height:34px;font-size:13px}}
 #fab{position:absolute;right:62px;bottom:14px;z-index:20;width:46px;height:46px;border-radius:50%;background:#2a2a2a;justify-content:center;box-shadow:0 4px 14px #000a}
 #mnav{background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;align-items:stretch;padding-bottom:env(safe-area-inset-bottom)}
 #mnav button{flex:1;flex-direction:column;gap:2px;font-size:11px;color:var(--mute);border-radius:0;justify-content:center}
@@ -357,7 +360,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
     <button id="wlBtnM" title="Watchlist" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 12h8M8 15h5"/></svg></button>
   </div>
   <div id="left"></div>
-  <div id="chart"><div id="k"></div><div id="curTag"></div><button id="maEye" title="Skrij/pokaži moving average"></button><button id="fab" class="monly" data-popbtn="1" title="Risanje"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button><div id="dtb"></div><div id="hint"></div></div>
+  <div id="chart"><div id="k"></div><div id="curTag"></div><button id="maEye" title="Skrij/pokaži moving average"></button><button id="frEye" title="Vklopi/izklopi fraktal halving 2020→2024" hidden></button><button id="fab" class="monly" data-popbtn="1" title="Risanje"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button><div id="dtb"></div><div id="hint"></div></div>
   <div id="wl">
     <div class="wlTop"><button id="wlMenu" class="monly" title="Skupine" style="padding:6px"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="wlPills" class="monly"></div><b>Watchlist</b><button id="wlSearch" title="Poišči / dodaj simbol"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="wlEdit" title="Uredi watchlist (odstrani / premakni)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button></div>
     <div class="wlh"><span>Simbol</span><span style="text-align:right">Zadnja</span><span style="text-align:right">Spr. %</span></div>
@@ -923,7 +926,9 @@ function frRange(){
   chart.overrideIndicator({name:'HFRAC', paneId:FR_PANE, minValue:lo, maxValue:hi});
 }
 function frOrder(){ chart.setPaneOptions({id:FR_PANE, order:1}); for (const o of state.inds){ const m=indMeta(o.name); if (m && !m[2]) chart.setPaneOptions({id:paneOf(o.name), order:10}) } chart.setPaneOptions({id:'pane_IVRV', order:10}) }
+function frBtn(){ const b=$('#frEye'), h=LS.get('frHidden',false); b.hidden=!frOn(); b.classList.toggle('off',h); b.innerHTML=SV('<path d="'+(h?EYE_OFF:EYE_OPEN)+'"/>')+'<span>Fraktal</span>'; b.onclick=frToggle }
 async function frSync(fit){
+  frBtn();
   chart.removeIndicator({name:'HFRAC', paneId:FR_PANE}); if (!frOn()) return;
   if (LS.get('frHidden',false)) return; // skrit fraktal ne drži praznega pasu
   await frLoad(); if (!frOn() || !FR.bars || LS.get('frHidden',false)) return;
@@ -931,8 +936,7 @@ async function frSync(fit){
   chart.createIndicator({name:'HFRAC', paneId:FR_PANE}, false, {id:FR_PANE, height:frH(), minHeight:50, order:1});
   frOrder(); chart.setPaneOptions({id:FR_PANE, height:frH()}); if (fit) frFit(); frRange();
 }
-function frToggle(){ const h=!LS.get('frHidden',false); LS.set('frHidden',h); frSync(!h);
-  toast(h?'Fraktal skrit – nazaj: Indikatorji → Fraktal halving':'Fraktal prikazan') }
+function frToggle(){ const h=!LS.get('frHidden',false); LS.set('frHidden',h); frSync(!h).then(()=>toast(h?'Fraktal skrit – nazaj z gumbom Fraktal':chart.getIndicators().some(i=>i.name==='HFRAC')?'Fraktal prikazan':'Fraktal: podatki Bitstamp se niso naložili, poskusi znova')) }
 
 /* ---------- graf ---------- */
 // med zoomom s koleščkom cenovna os ostane fiksna (kot ročno raztegnjena os v TV) do 'auto' / Ponastavi / menjave simbola ali intervala
@@ -968,7 +972,7 @@ function applyStyles(){
     indicator:{tooltip:{showRule: isMob() ? 'follow_cross' : 'always', text:{size: isMob()?10:12}}, ohlc:{upColor:u,downColor:d},bars:[{upColor:u+'80',downColor:d+'80',noChangeColor:'#787b86'}]},
     xAxis:{axisLine:{color:'#2a2a2a'},tickLine:{color:'#2a2a2a'},tickText:{color:'#b2b5be'}},
     yAxis:{axisLine:{color:'#2a2a2a'},tickLine:{color:'#2a2a2a'},tickText:{color:'#b2b5be'}},
-    separator:{size:2, color:'#3a3a3a', activeBackgroundColor:'rgba(41,98,255,0.45)'},
+    separator:{size:2, color:'#3a3a3a', activeBackgroundColor:'rgba(178,181,190,0.35)'},
     crosshair:{show: state.cursor!=='arrow', horizontal:{line:{show:lines,color:'#787b86'},text:{backgroundColor:'#363636',borderColor:'#363636'}},vertical:{line:{show:lines,color:'#787b86'},text:{backgroundColor:'#363636',borderColor:'#363636'}}}
   });
 }
