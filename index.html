@@ -774,15 +774,15 @@ function mfiArr(list, n){ const tp=list.map(k=>(k.high+k.low+k.close)/3), out=[]
     for (let j=i-n+1;j<=i;j++){ const f=tp[j]*(list[j].volume||0); if (tp[j]>tp[j-1]) p+=f; else if (tp[j]<tp[j-1]) m+=f }
     out.push(p+m===0 ? null : m===0 ? 100 : 100-100/(1+p/m)) } return out }
 klinecharts.registerIndicator({
-  name:'RSIMFI', shortName:'RSI + MFI', calcParams:[14,20,80], precision:2, minValue:0, maxValue:100,
-  figures:[{key:'rsi', title:'RSI: ', type:'line', styles:()=>({color:'#4caf50', size:1})},{key:'mfi', title:'MFI: ', type:'line', styles:()=>({color:'#ffffff', size:1})}],
-  calc: (list, ind) => { const [n]=ind.calcParams; const r=rsiArr(list.map(k=>k.close), n), m=mfiArr(list, n); return list.map((k,i)=>({rsi:r[i], mfi:m[i]})) },
+  name:'RSIMFI', shortName:'RSI + MFI', calcParams:[14,20,80], precision:2,
+  figures:[{key:'rsi', title:'RSI: ', type:'line', styles:()=>({color:'#4caf50', size:2})},{key:'mfi', title:'MFI: ', type:'line', styles:()=>({color:'#ffffff', size:1})},{key:'lo'},{key:'hi'}], // lo/hi: lestvica vedno vsaj 20–80, sicer po podatkih (brez praznega prostora)
+  calc: (list, ind) => { const [n]=ind.calcParams; const r=rsiArr(list.map(k=>k.close), n), m=mfiArr(list, n); return list.map((k,i)=>({rsi:r[i], mfi:m[i], lo:20, hi:80})) },
   draw: ({ctx, chart, indicator, bounding, xAxis, yAxis}) => {
     const r=indicator.result||[], [, lo, hi]=indicator.calcParams; const vr=chart.getVisibleRange(), bs=chart.getBarSpace();
     const Y=v=>yAxis.convertToPixel(v), W=bounding.width, from=Math.max(0,vr.from), to=Math.min(r.length,vr.to), w=Math.max(1,bs.bar);
     ctx.fillStyle='rgba(120,123,134,0.12)'; ctx.fillRect(0, Y(hi), W, Y(lo)-Y(hi));
     for (let i=from;i<to;i++){ const m=r[i]&&r[i].mfi; if (m==null) continue; const x=xAxis.convertToPixel(i);
-      if (m>hi){ ctx.fillStyle='rgba(242,54,69,0.35)'; ctx.fillRect(x-w/2,0,w,bounding.height) } else if (m<lo){ ctx.fillStyle='rgba(76,175,80,0.35)'; ctx.fillRect(x-w/2,0,w,bounding.height) } }
+      if (m>hi){ ctx.fillStyle='rgba(242,54,69,0.16)'; ctx.fillRect(x-w/2,0,w,bounding.height) } else if (m<lo){ ctx.fillStyle='rgba(76,175,80,0.16)'; ctx.fillRect(x-w/2,0,w,bounding.height) } }
     for (let i=from;i<to;i++){ const v=r[i]&&r[i].rsi; if (v==null) continue; const x=xAxis.convertToPixel(i);
       if (v>70){ ctx.fillStyle='rgba(242,54,69,0.45)'; ctx.fillRect(x-w/2, Y(v), w, Y(70)-Y(v)) } else if (v<30){ ctx.fillStyle='rgba(41,98,255,0.45)'; ctx.fillRect(x-w/2, Y(30), w, Y(v)-Y(30)) } }
     ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.strokeStyle='rgba(149,152,161,0.7)';
@@ -850,7 +850,7 @@ klinecharts.registerIndicator({
 
 // 5) Fraktal prejšnjega halving cikla (kot Lukov 'Bars pattern' v starem TV): dnevne sveče Bitstamp od halvinga 11/05/2020 do halvinga 20/04/2024,
 //    premaknjene za 1440 dni naprej (začetek = halving 20/04/2024). Luka (07/12/2026): fraktal POD grafom -> lastno podokno 'pane_HFRAC' takoj pod svečami,
-//    z lastno lestvico (cene iz 2020–2024), lestvica sledi delu fraktala, ki je viden. Samo na BTCUSD (Bitstamp). Oko v legendi skrči/razširi podokno (LS frHidden).
+//    z lastno lestvico (cene iz 2020–2024), lestvica sledi delu fraktala, ki je viden. Samo na BTCUSD (Bitstamp). Oko v legendi podokno skrije (LS frHidden); nazaj: Indikatorji ali meni ⋯.
 const FR = {H0:Date.UTC(2020,4,11), H1:Date.UTC(2024,3,20), bars:null, off:0, busy:false};
 const frOn = () => { const s=symOf(state.sym); return s.src==='bitstamp' && s.pair==='btcusd' };
 async function frLoad(){
@@ -876,7 +876,7 @@ function frIdx(L, t, per){
   let lo=0, hi=n-1; while (hi-lo>1){ const m=(lo+hi)>>1; if (L[m].timestamp<=mid) lo=m; else hi=m }
   return lo-0.5+(mid-L[lo].timestamp)/(L[lo+1].timestamp-L[lo].timestamp);
 }
-const FR_PANE='pane_HFRAC', frH = () => isM() ? 120 : 170;
+const FR_PANE='pane_HFRAC', frH = () => paneH(FR_PANE, isM() ? 120 : 170);
 const frPer = () => { const tf=tfOf(state.tf); return tf.k==='M' ? 30.44*864e5 : tf.ms };
 const frAt = t => { if (!FR.bars) return null; const d=Math.floor(t/864e5)*864e5; let lo=0, hi=FR.bars.length-1; if (d<FR.bars[0].t || d>FR.bars[hi].t) return null;
   while (lo<hi){ const m=(lo+hi+1)>>1; if (FR.bars[m].t<=d) lo=m; else hi=m-1 } return FR.bars[lo] };
@@ -925,15 +925,14 @@ function frRange(){
 function frOrder(){ chart.setPaneOptions({id:FR_PANE, order:1}); for (const o of state.inds){ const m=indMeta(o.name); if (m && !m[2]) chart.setPaneOptions({id:paneOf(o.name), order:10}) } chart.setPaneOptions({id:'pane_IVRV', order:10}) }
 async function frSync(fit){
   chart.removeIndicator({name:'HFRAC', paneId:FR_PANE}); if (!frOn()) return;
-  await frLoad(); if (!frOn() || !FR.bars) return;
+  if (LS.get('frHidden',false)) return; // skrit fraktal ne drži praznega pasu
+  await frLoad(); if (!frOn() || !FR.bars || LS.get('frHidden',false)) return;
   chart.removeIndicator({name:'HFRAC', paneId:FR_PANE}); FR.rng=null;
-  const h=LS.get('frHidden',false);
-  chart.createIndicator({name:'HFRAC', paneId:FR_PANE, visible:!h}, false, {id:FR_PANE, height: h ? 30 : frH(), order:1});
-  frOrder(); chart.setPaneOptions({id:FR_PANE, height: h ? 30 : frH()}); if (fit) frFit(); frRange();
+  chart.createIndicator({name:'HFRAC', paneId:FR_PANE}, false, {id:FR_PANE, height:frH(), minHeight:50, order:1});
+  frOrder(); chart.setPaneOptions({id:FR_PANE, height:frH()}); if (fit) frFit(); frRange();
 }
-function frToggle(){ const h=!LS.get('frHidden',false); LS.set('frHidden',h);
-  if (chart.getIndicators().some(i=>i.name==='HFRAC')){ chart.overrideIndicator({name:'HFRAC', paneId:FR_PANE, visible:!h}); chart.setPaneOptions({id:FR_PANE, height: h ? 30 : frH()}) }
-  if (!h){ frFit(); frRange() } toast(h?'Fraktal skrit':'Fraktal prikazan') }
+function frToggle(){ const h=!LS.get('frHidden',false); LS.set('frHidden',h); frSync(!h);
+  toast(h?'Fraktal skrit – nazaj: Indikatorji → Fraktal halving':'Fraktal prikazan') }
 
 /* ---------- graf ---------- */
 // med zoomom s koleščkom cenovna os ostane fiksna (kot ročno raztegnjena os v TV) do 'auto' / Ponastavi / menjave simbola ali intervala
@@ -969,7 +968,7 @@ function applyStyles(){
     indicator:{tooltip:{showRule: isMob() ? 'follow_cross' : 'always', text:{size: isMob()?10:12}}, ohlc:{upColor:u,downColor:d},bars:[{upColor:u+'80',downColor:d+'80',noChangeColor:'#787b86'}]},
     xAxis:{axisLine:{color:'#2a2a2a'},tickLine:{color:'#2a2a2a'},tickText:{color:'#b2b5be'}},
     yAxis:{axisLine:{color:'#2a2a2a'},tickLine:{color:'#2a2a2a'},tickText:{color:'#b2b5be'}},
-    separator:{color:'#2a2a2a'},
+    separator:{size:2, color:'#3a3a3a', activeBackgroundColor:'rgba(41,98,255,0.45)'},
     crosshair:{show: state.cursor!=='arrow', horizontal:{line:{show:lines,color:'#787b86'},text:{backgroundColor:'#363636',borderColor:'#363636'}},vertical:{line:{show:lines,color:'#787b86'},text:{backgroundColor:'#363636',borderColor:'#363636'}}}
   });
 }
@@ -1113,9 +1112,10 @@ const IND = [
 ];
 const indMeta = n => IND.find(x=>x[0]===n);
 const paneOf = n => indMeta(n)[2] ? 'candle_pane' : 'pane_'+n;
+const paneKey = () => isM() ? 'paneHm' : 'paneH', paneH = (id, d) => LS.get(paneKey(),{})[id] || d; // ročno nastavljene višine podoken
 const MA_IND=['LMA','MA','EMA','SMA','BOLL','BBI','AVP','SAR'];
 function addInd(o){ const m=indMeta(o.name); if (!m) return; const ci={name:o.name, paneId:paneOf(o.name), visible:!indHid(o.name)};
-  const p = o.params && o.params.length ? o.params : m[3]; if (p.length) ci.calcParams=p; chart.createIndicator(ci, !!m[2]) }
+  const p = o.params && o.params.length ? o.params : m[3]; if (p.length) ci.calcParams=p; m[2] ? chart.createIndicator(ci, true) : chart.createIndicator(ci, false, {id:ci.paneId, minHeight:50}); if (!m[2]) chart.setPaneOptions({id:ci.paneId, minHeight:50, height:paneH(ci.paneId, isM()?120:o.name==='RSIMFI'?170:120)}) }
 function indHid(n){ return MA_IND.includes(n) ? LS.get('maHidden',false) : LS.get('indHidden',[]).includes(n) }
 // oko v legendi: skrije/pokaže indikator, legenda (in oko) ostane, da ga lahko spet vklopiš
 function toggleInd(n){ if (MA_IND.includes(n)) return setMaHidden(!LS.get('maHidden',false)); const h=LS.get('indHidden',[]).filter(x=>x!==n), vis=indHid(n); if (!vis) h.push(n); LS.set('indHidden',h); chart.overrideIndicator({name:n, paneId:paneOf(n), visible:vis}) }
@@ -1132,6 +1132,7 @@ function indDialog(){
       for (const o of state.inds){ const m=indMeta(o.name); if(!m) continue;
         h+='<div class="li" style="cursor:default"><div>'+esc(m[1])+'</div><div class="act"><input type="text" data-p="'+esc(o.name)+'" value="'+esc((o.params||m[3]).join(', '))+'" title="Parametri, ločeni z vejico" '+(m[3].length?'':'disabled')+'><button data-rm="'+esc(o.name)+'" title="Odstrani">✕</button></div></div>' } }
     h+='<div class="sec">Moji (kot v TradingView) in vgrajeni</div>';
+    if (frOn() && (!t || 'fraktal halving'.includes(t))) h+='<div class="li" data-frac="1"><div>Fraktal halving 2020→2024</div><small>panel'+(LS.get('frHidden',false)?'':' · ✓')+'</small></div>';
     for (const m of IND){ if (t && !m[1].toLowerCase().includes(t) && !m[0].toLowerCase().includes(t)) continue;
       const on=state.inds.some(o=>o.name===m[0]);
       h+='<div class="li" data-add="'+m[0]+'"><div>'+esc(m[1])+'</div><small>'+(m[2]?'na ceni':'panel')+(on?' · ✓':'')+'</small></div>' }
@@ -1140,6 +1141,7 @@ function indDialog(){
   q.oninput=render; render();
   list.onclick = e => {
     const rm=e.target.closest('[data-rm]'); if (rm){ rmInd(rm.dataset.rm); state.inds=state.inds.filter(o=>o.name!==rm.dataset.rm); saveInds(); render(); return }
+    if (e.target.closest('[data-frac]')){ frToggle(); render(); return }
     const ad=e.target.closest('[data-add]'); if (ad){ const n=ad.dataset.add; if (state.inds.some(o=>o.name===n)){ toast('Že na grafu — parametre nastaviš zgoraj'); return }
       const o={name:n}; addInd(o); state.inds.push(o); saveInds(); toast(indMeta(n)[1]+' dodan'); render() }
   };
@@ -1228,8 +1230,8 @@ const evts = {
   onDrawEnd: e=>{ drawingId=null; if (e.overlay.name==='datePriceRange') measureAutoClear(); setTimeout(()=>{ saveDrawings(); hint(''); const n=e.overlay.name; if (state.stay) startTool(n); else { tool=null; renderLeft() } },0) },
   onPressedMoveStart: ()=>snapshot(),
   onPressedMoveEnd: ()=>setTimeout(()=>{ saveDrawings(); if (selectedId) showDtb(selectedId) },0),
-  onSelected: e=>{ selectedId=e.overlay.id; showDtb(selectedId) },
-  onDeselected: ()=>{ setTimeout(()=>{ if (!dtbBusy){ selectedId=null; closeDtb() } },0) },
+  onSelected: e=>{ selSeq++; selAlert=null; alKeep=false; selectedId=e.overlay.id; showDtb(selectedId) },
+  onDeselected: ()=>{ const q=selSeq; setTimeout(()=>{ if (!dtbBusy && q===selSeq){ selectedId=null; closeDtb() } },0) }, // q: če je bil medtem izbran nov element, njegovega okenca ne zapri
   onRightClick: e=>{ selectedId=e.overlay.id; ovCtx=e.overlay.id; showDtb(selectedId); return true }
 };
 function startTool(n){
@@ -1308,7 +1310,7 @@ function redo(){ if (!redoStack.length) return toast('Ni česa uveljaviti'); und
 $('#undoBtn').onclick=undo; $('#redoBtn').onclick=redo;
 
 /* ---------- plavajoča vrstica za izbrano risbo ---------- */
-const dtb=$('#dtb'); let ovCtx=null, dtbBusy=false;
+const dtb=$('#dtb'); let ovCtx=null, dtbBusy=false, selSeq=0;
 dtb.addEventListener('pointerdown', ()=>{ dtbBusy=true; setTimeout(()=>dtbBusy=false, 400) });
 pop.addEventListener('pointerdown', ()=>{ dtbBusy=true; setTimeout(()=>dtbBusy=false, 400) });
 const PALETTE=['#2962ff','#089981','#f23645','#ff9800','#ffeb3b','#9c27b0','#00bcd4','#e91e63','#ffffff','#787b86'];
@@ -2421,6 +2423,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey && k==='h'){ e.preventDefault(); startTool('horizontalStraightLine'); return }
   if (e.altKey && k==='f'){ e.preventDefault(); startTool('fibonacciLine'); return }
   if (e.key==='/'){ e.preventDefault(); indDialog(); return }
+  if ((e.key==='Delete'||e.key==='Backspace') && selAlert && dtb.classList.contains('open')){ delAlert(selAlert); return }
   if ((e.key==='Delete'||e.key==='Backspace') && selectedId){ snapshot(); chart.removeOverlay({id:selectedId}); selectedId=null; closeDtb(); saveDrawings(); renderLeft(); return }
   if (e.key==='Escape'){ closePop(); closeModal(); cancelTool(); return }
   if (/^[a-z0-9]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !modal.classList.contains('open')){ e.preventDefault(); symbolSearch(e.key.toUpperCase()); $('#ssq').dispatchEvent(new Event('input')) }
@@ -2456,16 +2459,18 @@ async function loadAlerts(){
 const aid = () => Math.random().toString(36).slice(2,8).toUpperCase();
 const curPrice = () => { const l=chart.getDataList(); return l.length ? l[l.length-1].close : null };
 function drawAlerts(){
-  try { chart.removeOverlay({groupId:'alerts'}) } catch(e){}
+  alRedraw=true; try { chart.removeOverlay({groupId:'alerts'}) } catch(e){} alRedraw=false;
   const last = chart.getDataList().slice(-1)[0]; if (!last) return;
   for (const a of ALERTS.alerts){ if (a.status!=='active' || a.sym!==state.sym) continue;
     chart.createOverlay({name:'alertLine', groupId:'alerts', lock: !ghTok(), points:[{timestamp:last.timestamp, value:a.price}], extendData:{id:a.id, note:a.note||''},
-      onPressedMoveEnd: e => { const p=e.overlay.points[0].value; moveAlert(e.overlay.extendData.id, p) },
+      onPressedMoveEnd: e => { const p=e.overlay.points[0].value, q=quote(symOf(state.sym)); if (+(+p).toFixed(q.pp)===+(+a.price).toFixed(q.pp)) return; moveAlert(e.overlay.extendData.id, p) }, // samo klik ni premik
       onRightClick: e => { alertCtx = e.overlay.extendData.id; return true },
-      onSelected: e => { selAlert = e.overlay.extendData.id; showAlertBar(e.overlay.extendData.id) },
-      onDeselected: () => { setTimeout(()=>{ if (!dtbBusy){ selAlert=null; closeDtb() } },0) } }) }
+      onSelected: e => { selSeq++; selectedId=null; alKeep=false; selAlert = e.overlay.extendData.id; showAlertBar(e.overlay.extendData.id) },
+      onDeselected: () => { if (alRedraw) return; const q=selSeq; setTimeout(()=>{ if (!dtbBusy && !alKeep && q===selSeq){ selAlert=null; closeDtb() } },0) } }) }
+  if (selAlert){ if (ALERTS.alerts.some(a=>a.id===selAlert && a.status==='active' && a.sym===state.sym)) alKeep=true; else { selAlert=null; alKeep=false; closeDtb() } }
 }
-let alertCtx = null, selAlert = null;
+let alertCtx = null, selAlert = null, alKeep = false, alRedraw = false; // alKeep: okence je odprto, črte pa so bile medtem na novo narisane
+$('#k').addEventListener('pointerdown', () => { if (alKeep){ alKeep=false; selAlert=null; closeDtb() } }, true);
 klinecharts.registerOverlay({ name:'alertLine', totalStep:2, needDefaultYAxisFigure:true,
   createPointFigures: ({chart, coordinates, bounding, overlay}) => { const y=coordinates[0].y, p=overlay.points[0].value;
     return [{type:'line', attrs:{coordinates:[{x:0,y},{x:bounding.width,y}]}, styles:{style:'dashed', color:'#ff9800', size:1, dashedValue:[5,4]}},
@@ -2564,6 +2569,7 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   state.inds.forEach(addInd);
   { const h=LS.get('maHidden',false), b=$('#maEye'); b.classList.toggle('off',h); b.innerHTML=SV('<path d="'+(h?EYE_OFF:EYE_OPEN)+'"/>')+'<span>MA</span>'; b.onclick=()=>setMaHidden(!LS.get('maHidden',false)) }
   chart.subscribeAction('onVisibleRangeChange', ()=>frRange());
+  { let t=0; chart.subscribeAction('onPaneDrag', ()=>{ clearTimeout(t); t=setTimeout(()=>{ const h=LS.get(paneKey(),{}); for (const id of new Set(chart.getIndicators().map(i=>i.paneId))){ if (id==='candle_pane') continue; const z=chart.getSize(id,'main'); if (z && z.height>=50) h[id]=Math.round(z.height) } LS.set(paneKey(),h) },300) }) }
   chart.subscribeAction('onIndicatorTooltipFeatureClick', d=>{ if (d && d.feature && d.feature.id==='eye' && d.indicator){ if (d.indicator.name==='HFRAC') frToggle(); else toggleInd(d.indicator.name) } });
   load(); setAxis(state.axis);
 })();
