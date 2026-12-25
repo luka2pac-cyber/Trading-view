@@ -83,16 +83,6 @@
    "ref": 66.75
   },
   {
-   "id": "C55ROL",
-   "sym": "BTCUSD",
-   "price": 51600,
-   "op": "above",
-   "note": "USDC 1JAN 55k call: Δ ~0,25 – odloči o rollu",
-   "status": "active",
-   "created": 1798192404054,
-   "ref": 50282.35
-  },
-  {
    "id": "AUTRLC",
    "sym": "BTCUSD",
    "price": 53753,
