@@ -73,16 +73,6 @@
    "ref": 59.51
   },
   {
-   "id": "PTFG3Y",
-   "sym": "DVOL",
-   "price": 59.9,
-   "op": "below",
-   "note": "",
-   "status": "active",
-   "created": 1797509783419,
-   "ref": 66.75
-  },
-  {
    "id": "AUTRLC",
    "sym": "BTCUSD",
    "price": 53705,
@@ -101,6 +91,17 @@
    "status": "active",
    "created": 1798205589061,
    "ref": 49596.07
+  },
+  {
+   "id": "PTFG3Y",
+   "sym": "DVOL",
+   "price": 59.9,
+   "op": "below",
+   "note": "",
+   "status": "triggered",
+   "created": 1797509783419,
+   "ref": 66.75,
+   "triggered": 1798206370285
   }
  ],
  "bot": "luka_charts_alarm_bot",
