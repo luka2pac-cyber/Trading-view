@@ -85,12 +85,12 @@
   {
    "id": "AUTRLP",
    "sym": "BTCUSD",
-   "price": 42297,
+   "price": 42303,
    "op": "below",
    "note": "AUTO 🟡 roll sprožilec PUT 25JUN27-40000-P ×0,7 (Δ 0,349) – po pravilih zmanjšaj / rolaj",
    "status": "active",
-   "created": 1798484585986,
-   "ref": 48447.39
+   "created": 1798489083094,
+   "ref": 48637.65
   },
   {
    "id": "PTFG3Y",
