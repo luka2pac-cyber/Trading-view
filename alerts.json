@@ -75,12 +75,12 @@
   {
    "id": "AUTRLC",
    "sym": "BTCUSD",
-   "price": 61756,
+   "price": 61873,
    "op": "above",
    "note": "AUTO 🟡 roll sprožilec CALL 26FEB27-72000-C ×1 (Δ 0,300) – odloči o rollu",
    "status": "active",
-   "created": 1798594382928,
-   "ref": 48172.45
+   "created": 1798597983948,
+   "ref": 48222.01
   },
   {
    "id": "AUTRLP",
