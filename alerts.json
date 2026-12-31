@@ -25,12 +25,12 @@
   {
    "id": "AUTDVO",
    "sym": "DVOL",
-   "price": 92,
+   "price": 94,
    "op": "above",
-   "note": "AUTO 🟠 pri tej ceni BTC bo MM ~60 % – nič novih prodaj, pripravi USDC (likvidacija po modelu pri DVOL ~108)",
+   "note": "AUTO 🟠 pri tej ceni BTC bo MM ~60 % – nič novih prodaj, pripravi USDC (likvidacija po modelu pri DVOL ~109)",
    "status": "active",
-   "created": 1798678997124,
-   "ref": 59.71
+   "created": 1798679895734,
+   "ref": 60.67
   },
   {
    "id": "AUTDVR",
@@ -106,7 +106,7 @@
  ],
  "bot": "luka_charts_alarm_bot",
  "mm": {
-  "v": 24,
-  "t": 1798678997124
+  "v": 23.8,
+  "t": 1798679895734
  }
 }
