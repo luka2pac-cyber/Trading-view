@@ -75,22 +75,22 @@
   {
    "id": "AUTRLC",
    "sym": "BTCUSD",
-   "price": 62003,
+   "price": 62060,
    "op": "above",
    "note": "AUTO 🟡 roll sprožilec CALL 26FEB27-72000-C ×1 (Δ 0,300) – odloči o rollu",
    "status": "active",
-   "created": 1798872482798,
-   "ref": 46890.09
+   "created": 1798876083034,
+   "ref": 46761.59
   },
   {
    "id": "AUTRLP",
    "sym": "BTCUSD",
-   "price": 42437,
+   "price": 42442,
    "op": "below",
    "note": "AUTO 🟡 roll sprožilec PUT 25JUN27-40000-P ×0,7 (Δ 0,345) – po pravilih zmanjšaj / rolaj",
    "status": "active",
-   "created": 1798872482798,
-   "ref": 46890.09
+   "created": 1798876083034,
+   "ref": 46761.59
   },
   {
    "id": "PTFG3Y",
